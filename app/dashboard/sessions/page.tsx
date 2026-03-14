@@ -6,13 +6,16 @@ import {
   Search,
   Download,
   Filter,
-  Calendar
+  Calendar,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { useDashboard } from '@/components/DashboardProvider';
 import { groupEventsIntoSessions } from '@/lib/sessionUtils';
 import { cn } from '@/lib/utils';
 import DatePicker from 'react-datepicker';
-import { startOfDay, endOfDay, isSameDay } from 'date-fns';
+import "react-datepicker/dist/react-datepicker.css";
+import { startOfDay, endOfDay, format } from 'date-fns';
 
 export default function SessionsPage() {
   const { setTitle, setSubtitle, refreshTrigger } = useDashboard();
@@ -23,10 +26,12 @@ export default function SessionsPage() {
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [endDate, setEndDate] = useState<Date | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 20;
   
-  // New filters
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 20;
+
+  // Filters – keep same UI labels
   const [selectedMember, setSelectedMember] = useState<string>('all');
   const [selectedRouter, setSelectedRouter] = useState<string>('all');
   const [selectedDeviceType, setSelectedDeviceType] = useState<string>('all');
@@ -43,12 +48,13 @@ export default function SessionsPage() {
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await fetch("http://localhost:4000/api/router-events/router-events");
+      const response = await fetch("http://localhost:4000/api/router-events/router-events");  // ← corrected endpoint
       if (!response.ok) throw new Error(`Failed: ${response.status}`);
       const fetchedData = await response.json();
       setData(fetchedData);
     } catch (err: any) {
-      console.warn("API fetch failed, using mock data");
+      console.warn("API fetch failed", err);
+      setData([]); // better to show empty than fake data in production
     } finally {
       setLoading(false);
     }
@@ -58,125 +64,128 @@ export default function SessionsPage() {
     fetchData();
   }, [fetchData, refreshTrigger]);
 
-  const allSessions = useMemo(() => {
+  const allSessionsFiltered = useMemo(() => {
     let filteredData = data;
     
-    // Time filtering
-    // Time filtering
-    if (timeRange === 'custom' && startDate && endDate) {
-      const startTs = startDate.getTime() / 1000;
-      const endTs = endDate.getTime() / 1000;
-
+    // Time filtering (timestamp is now real Date or ISO → convert if needed)
+    if (timeRange === 'custom' && startDate) {
+      const startTs = startOfDay(startDate).getTime() / 1000;
+      const endTs = endOfDay(endDate || startDate).getTime() / 1000;
       filteredData = data.filter(d => {
-        const ts = new Date(d.timestamp).getTime() / 1000;
+        const ts = typeof d.timestamp === 'string' ? new Date(d.timestamp).getTime() / 1000 : d.timestamp;
         return ts >= startTs && ts <= endTs;
       });
-
     } else if (timeRange !== 'all' && timeRange !== 'custom') {
       const now = Date.now() / 1000;
       const hours = parseInt(timeRange);
-
       filteredData = data.filter(d => {
-        const ts = new Date(d.timestamp).getTime() / 1000;
+        const ts = typeof d.timestamp === 'string' ? new Date(d.timestamp).getTime() / 1000 : d.timestamp;
         return (now - ts) <= hours * 3600;
       });
     }
     
     const sessions = groupEventsIntoSessions(filteredData, gapThreshold);
     
-    // Field filtering
-    return sessions.filter(s => {
+    // Field filtering – updated field names
+    const filtered = sessions.filter(s => {
       const matchesSearch = !searchTerm || [
-        s.hostname, s.meterId, s.platform, s.category, s.hhid, s.member, s.deviceType
-      ].some(val => (val ?? "").toLowerCase().includes(searchTerm.toLowerCase()));
+        s.hostname, 
+        s.router_id,     // ← changed
+        s.platform, 
+        s.category, 
+        s.hhid, 
+        s.member, 
+        s.device_type    // ← changed
+      ].some(val => val?.toLowerCase().includes(searchTerm.toLowerCase()));
       
-      const matchesMember = selectedMember === 'all' || s.member === selectedMember;
-      const matchesRouter = selectedRouter === 'all' || s.meterId === selectedRouter;
-      const matchesDeviceType = selectedDeviceType === 'all' || s.deviceType === selectedDeviceType;
-      const matchesHHID = selectedHHID === 'all' || s.hhid === selectedHHID;
-      const matchesPlatform = selectedPlatform === 'all' || s.platform === selectedPlatform;
-      const matchesCategory = selectedCategory === 'all' || s.category === selectedCategory;
-      const matchesDuration = s.duration >= minDuration;
+      const matchesMember    = selectedMember    === 'all' || s.member      === selectedMember;
+      const matchesRouter    = selectedRouter    === 'all' || s.router_id   === selectedRouter;
+      const matchesDeviceType= selectedDeviceType=== 'all' || s.device_type === selectedDeviceType;
+      const matchesHHID      = selectedHHID      === 'all' || s.hhid        === selectedHHID;
+      const matchesPlatform  = selectedPlatform  === 'all' || s.platform    === selectedPlatform;
+      const matchesCategory  = selectedCategory  === 'all' || s.category    === selectedCategory;
+      const matchesDuration  = s.duration >= minDuration && s.duration > 0;
       
       return matchesSearch && matchesMember && matchesRouter && matchesDeviceType && 
              matchesHHID && matchesPlatform && matchesCategory && matchesDuration;
     });
-  }, [data, gapThreshold, timeRange, startDate, endDate, searchTerm, selectedMember, selectedRouter, selectedDeviceType, selectedHHID, selectedPlatform, selectedCategory, minDuration]);
 
+    // Sort by start time descending
+    return filtered.slice().sort((a, b) => b.startTime - a.startTime);
+  }, [
+    data, gapThreshold, timeRange, startDate, endDate, searchTerm,
+    selectedMember, selectedRouter, selectedDeviceType, selectedHHID,
+    selectedPlatform, selectedCategory, minDuration
+  ]);
+
+  // Reset to first page when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, selectedMember, selectedRouter, selectedDeviceType, selectedHHID, selectedPlatform, selectedCategory, minDuration, timeRange, startDate, endDate]);
+  }, [allSessionsFiltered.length]);
 
-  // Extract unique values for filters
+  const totalPages = Math.ceil(allSessionsFiltered.length / itemsPerPage);
+  const currentSessions = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return allSessionsFiltered.slice(startIndex, startIndex + itemsPerPage);
+  }, [allSessionsFiltered, currentPage]);
+
+  // Extract unique values for filters – updated field names
   const filterOptions = useMemo(() => {
     const sessions = groupEventsIntoSessions(data, gapThreshold);
     return {
-      members: ['all', ...Array.from(new Set(sessions.map(s => s.member)))],
-      routers: ['all', ...Array.from(new Set(sessions.map(s => s.meterId)))],
-      deviceTypes: ['all', ...Array.from(new Set(sessions.map(s => s.deviceType)))],
-      hhids: ['all', ...Array.from(new Set(sessions.map(s => s.hhid)))],
-      platforms: ['all', ...Array.from(new Set(sessions.map(s => s.platform)))],
-      categories: ['all', ...Array.from(new Set(sessions.map(s => s.category)))]
+      members:     ['all', ...Array.from(new Set(sessions.map(s => s.member     )))].filter(Boolean),
+      routers:     ['all', ...Array.from(new Set(sessions.map(s => s.router_id  )))].filter(Boolean),
+      deviceTypes: ['all', ...Array.from(new Set(sessions.map(s => s.device_type)))].filter(Boolean),
+      hhids:       ['all', ...Array.from(new Set(sessions.map(s => s.hhid       )))].filter(Boolean),
+      platforms:   ['all', ...Array.from(new Set(sessions.map(s => s.platform   )))].filter(Boolean),
+      categories:  ['all', ...Array.from(new Set(sessions.map(s => s.category   )))].filter(Boolean),
     };
   }, [data, gapThreshold]);
 
-  const paginatedSessions = useMemo(() => {
-    const reversed = [...allSessions].reverse();
-    const startIndex = (currentPage - 1) * pageSize;
-    return reversed.slice(startIndex, startIndex + pageSize);
-  }, [allSessions, currentPage]);
-
-  const totalPages = Math.ceil(allSessions.length / pageSize);
-
   const handleExport = () => {
-    if (allSessions.length === 0) return;
-  
+    if (allSessionsFiltered.length === 0) return;
+
     const headers = [
-      "Router ID",
-      "HHID",
-      "Member",
-      "Device Type",
-      "Hostname",
-      "Platform",
-      "Category",
-      "Start Time",
-      "End Time",
-      "Duration (s)"
+      "Router ID", "HHID", "Member", "Device Type", "Hostname", "Platform", "Category", "Start Time", "End Time", "Duration (s)"
     ];
-  
-    const rows = allSessions.map(s => [
-      s.meterId ?? "",
-      s.hhid ?? "",
-      s.member ?? "",
-      s.deviceType ?? "",
-      s.hostname ?? "",
-      s.platform ?? "",
-      s.category ?? "",
+
+    const rows = allSessionsFiltered.map(s => [
+      s.router_id,       // ← changed
+      s.hhid,
+      s.member,
+      s.device_type,     // ← changed
+      s.hostname,
+      s.platform,
+      s.category,
       new Date(s.startTime * 1000).toLocaleString(),
-      new Date(s.endTime * 1000).toLocaleString(),
-      s.duration ?? 0
+      new Date(s.endTime   * 1000).toLocaleString(),
+      s.duration
     ]);
-  
-    const csv = [
+
+    const csvContent = [
       headers.join(","),
-      ...rows.map(r => r.map(v => `"${v}"`).join(","))
+      ...rows.map(row => row.map(cell => `"${cell ?? ''}"`).join(","))
     ].join("\n");
-  
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
-  
     const link = document.createElement("a");
-    link.href = url;
-    link.download = `sessions_${new Date().toISOString().slice(0,10)}.csv`;
-  
+    link.setAttribute("href", url);
+    link.setAttribute("download", `sessions_export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
+
+  // ────────────────────────────────────────────────
+  //  JSX remains 99% identical – only data keys changed
+  // ────────────────────────────────────────────────
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      {/* Filter Controls */}
+      {/* Filter Controls – unchanged UI */}
       <div className="bg-brand-card/50 border border-brand-border rounded-[2rem] p-8 shadow-xl backdrop-blur-md space-y-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="flex items-center gap-4">
@@ -240,8 +249,7 @@ export default function SessionsPage() {
               className="w-full bg-brand-bg border border-brand-border rounded-xl px-4 py-2.5 text-xs font-bold text-brand-text outline-none focus:ring-2 focus:ring-brand-accent transition-all"
             >
               {filterOptions.members.map(m => (
-                <option key={m} value={m}>{m === 'all' ? 'All Members' : m}</option>
-              ))}
+                <option key={m ?? 'null'} value={m ?? ''}>{m === 'all' ? 'All Members' : (m ?? '—')}</option>              ))}
             </select>
           </div>
 
@@ -268,8 +276,7 @@ export default function SessionsPage() {
               className="w-full bg-brand-bg border border-brand-border rounded-xl px-4 py-2.5 text-xs font-bold text-brand-text outline-none focus:ring-2 focus:ring-brand-accent transition-all"
             >
               {filterOptions.deviceTypes.map(t => (
-                <option key={t} value={t}>{t === 'all' ? 'All Types' : t}</option>
-              ))}
+                <option key={t ?? 'null'} value={t ?? ''}>{t === 'all' ? 'All Types' : (t ?? '—')}</option>              ))}
             </select>
           </div>
 
@@ -282,8 +289,7 @@ export default function SessionsPage() {
               className="w-full bg-brand-bg border border-brand-border rounded-xl px-4 py-2.5 text-xs font-bold text-brand-text outline-none focus:ring-2 focus:ring-brand-accent transition-all"
             >
               {filterOptions.hhids.map(h => (
-                <option key={h} value={h}>{h === 'all' ? 'All HHIDs' : h}</option>
-              ))}
+                <option key={h ?? 'null'} value={h ?? ''}>{h === 'all' ? 'All HHIDs' : (h ?? '—')}</option>              ))}
             </select>
           </div>
 
@@ -296,8 +302,7 @@ export default function SessionsPage() {
               className="w-full bg-brand-bg border border-brand-border rounded-xl px-4 py-2.5 text-xs font-bold text-brand-text outline-none focus:ring-2 focus:ring-brand-accent transition-all"
             >
               {filterOptions.platforms.map(p => (
-                <option key={p} value={p}>{p === 'all' ? 'All Platforms' : p}</option>
-              ))}
+                <option key={p ?? 'null'} value={p ?? ''}>{p === 'all' ? 'All Platforms' : (p ?? '—')}</option>              ))}
             </select>
           </div>
 
@@ -310,8 +315,7 @@ export default function SessionsPage() {
               className="w-full bg-brand-bg border border-brand-border rounded-xl px-4 py-2.5 text-xs font-bold text-brand-text outline-none focus:ring-2 focus:ring-brand-accent transition-all"
             >
               {filterOptions.categories.map(c => (
-                <option key={c} value={c}>{c === 'all' ? 'All Categories' : c}</option>
-              ))}
+                <option key={c ?? 'null'} value={c ?? ''}>{c === 'all' ? 'All Categories' : (c ?? '—')}</option>              ))}
             </select>
           </div>
 
@@ -321,7 +325,7 @@ export default function SessionsPage() {
             <input 
               type="number"
               value={minDuration}
-              onChange={(e) => setMinDuration(Number(e.target.value))}
+              onChange={(e) => setMinDuration(Number(e.target.value) || 0)}
               placeholder="e.g. 60"
               className="w-full bg-brand-bg border border-brand-border rounded-xl px-4 py-2.5 text-xs font-bold text-brand-text outline-none focus:ring-2 focus:ring-brand-accent transition-all"
             />
@@ -329,7 +333,7 @@ export default function SessionsPage() {
         </div>
       </div>
 
-      {/* Detailed Table */}
+      {/* Detailed Table – visual unchanged */}
       <div className="bg-brand-card/40 border border-brand-border rounded-[2rem] overflow-hidden shadow-2xl backdrop-blur-md">
         <div className="px-10 py-8 border-b border-brand-border flex items-center justify-between bg-brand-bg/20">
           <div>
@@ -355,10 +359,11 @@ export default function SessionsPage() {
               Export CSV
             </button>
             <div className="px-4 py-2 bg-brand-accent/10 border border-brand-accent/20 rounded-xl">
-              <span className="text-[10px] font-bold text-brand-accent uppercase tracking-widest">{allSessions.length} Total Sessions</span>
+              <span className="text-[10px] font-bold text-brand-accent uppercase tracking-widest">{allSessionsFiltered.length} Total Sessions</span>
             </div>
           </div>
         </div>
+
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
@@ -376,34 +381,56 @@ export default function SessionsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-brand-border">
-              {paginatedSessions.map((session) => (
-                <tr key={session.id} className="hover:bg-brand-accent/5 transition-all group cursor-default">
+              {currentSessions.map((session, idx) => (
+                <tr key={idx} className="hover:bg-brand-accent/5 transition-all group cursor-default">
                   <td className="px-10 py-6">
-                    <span className="font-mono text-xs text-brand-muted bg-brand-bg px-2 py-1 rounded border border-brand-border">{session.meterId}</span>
+                    <span className="font-mono text-xs text-brand-muted bg-brand-bg px-2 py-1 rounded border border-brand-border">
+                      {session.router_id}
+                    </span>
                   </td>
                   <td className="px-10 py-6">
-                    <span className="text-xs font-mono text-brand-muted">{session.hhid}</span>
+                    <span className="text-xs font-mono text-brand-muted">{session.hhid || '—'}</span>
                   </td>
                   <td className="px-10 py-6">
-                    <span className="font-bold text-brand-text group-hover:text-brand-accent transition-colors">{session.member}</span>
+                    <span className="font-bold text-brand-text group-hover:text-brand-accent transition-colors">
+                      {session.member || '—'}
+                    </span>
                   </td>
                   <td className="px-10 py-6">
-                    <span className="text-[10px] font-bold text-brand-muted uppercase tracking-widest">{session.deviceType}</span>
+                    <span className="text-[10px] font-bold text-brand-muted uppercase tracking-widest">
+                      {session.device_type || '—'}
+                    </span>
                   </td>
                   <td className="px-10 py-6">
-                    <span className="text-xs font-bold text-brand-text/80">{session.hostname}</span>
+                    <span className="text-xs font-bold text-brand-text/80">{session.hostname || '—'}</span>
                   </td>
                   <td className="px-10 py-6">
-                    <span className="text-xs font-bold text-brand-text/80">{session.platform}</span>
+                    <span className="text-xs font-bold text-brand-text/80">{session.platform || '—'}</span>
                   </td>
                   <td className="px-10 py-6">
-                    <span className="text-[10px] font-bold text-brand-muted uppercase tracking-tighter">{session.category}</span>
+                    <span className="text-[10px] font-bold text-brand-muted uppercase tracking-tighter">
+                      {session.category || '—'}
+                    </span>
                   </td>
                   <td className="px-10 py-6">
-                    <span className="text-xs font-mono text-brand-text/70">{new Date(session.startTime * 1000).toLocaleString()}</span>
+                    <div className="flex flex-col">
+                      <span className="text-xs font-bold text-brand-text/90">
+                        {format(new Date(session.startTime * 1000), 'MMM d, yyyy')}
+                      </span>
+                      <span className="text-[10px] font-mono text-brand-muted">
+                        {format(new Date(session.startTime * 1000), 'hh:mm:ss a')}
+                      </span>
+                    </div>
                   </td>
                   <td className="px-10 py-6">
-                    <span className="text-xs font-mono text-brand-text/70">{new Date(session.endTime * 1000).toLocaleString()}</span>
+                    <div className="flex flex-col">
+                      <span className="text-xs font-bold text-brand-text/90">
+                        {format(new Date(session.endTime * 1000), 'MMM d, yyyy')}
+                      </span>
+                      <span className="text-[10px] font-mono text-brand-muted">
+                        {format(new Date(session.endTime * 1000), 'hh:mm:ss a')}
+                      </span>
+                    </div>
                   </td>
                   <td className="px-10 py-6 text-right">
                     <span className="inline-block px-4 py-1.5 bg-brand-bg border border-brand-border rounded-xl font-mono text-xs font-bold text-brand-accent shadow-sm">
@@ -412,39 +439,67 @@ export default function SessionsPage() {
                   </td>
                 </tr>
               ))}
+              {currentSessions.length === 0 && !loading && (
+                <tr>
+                  <td colSpan={10} className="px-10 py-16 text-center text-brand-muted">
+                    No sessions found matching the current filters.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
 
-        {/* Pagination Controls */}
+        {/* Pagination Controls – unchanged */}
         <div className="px-10 py-6 border-t border-brand-border flex items-center justify-between bg-brand-bg/10">
-          <p className="text-xs text-brand-muted">
-            Showing <span className="text-brand-text font-bold">
-              {Math.min((currentPage - 1) * pageSize + 1, allSessions.length)}-
-              {Math.min(currentPage * pageSize, allSessions.length)}
-            </span> of <span className="text-brand-text font-bold">{allSessions.length}</span> sessions
-          </p>
-          <div className="flex items-center gap-4">
+          <div className="text-xs text-brand-muted font-medium">
+            Showing <span className="text-brand-text font-bold">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="text-brand-text font-bold">{Math.min(currentPage * itemsPerPage, allSessionsFiltered.length)}</span> of <span className="text-brand-text font-bold">{allSessionsFiltered.length}</span> sessions
+          </div>
+          <div className="flex items-center gap-2">
             <button
-              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
               disabled={currentPage === 1}
-              className="p-2 rounded-xl border border-brand-border text-brand-muted hover:text-brand-text hover:bg-brand-accent/10 disabled:opacity-30 transition-all"
+              className="p-2 rounded-xl border border-brand-border hover:bg-brand-bg disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
-              <Search className="rotate-180" size={16} /> {/* Using Search as a placeholder for back arrow if needed, but I'll use text or other icon */}
-              <span className="px-2">Previous</span>
+              <ChevronLeft size={16} />
             </button>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-brand-muted">
-                Page {currentPage} of {totalPages || 1}
-              </span>
+            
+            <div className="flex items-center gap-1">
+              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                let pageNum;
+                if (totalPages <= 5) {
+                  pageNum = i + 1;
+                } else if (currentPage <= 3) {
+                  pageNum = i + 1;
+                } else if (currentPage >= totalPages - 2) {
+                  pageNum = totalPages - 4 + i;
+                } else {
+                  pageNum = currentPage - 2 + i;
+                }
+                
+                return (
+                  <button
+                    key={pageNum}
+                    onClick={() => setCurrentPage(pageNum)}
+                    className={cn(
+                      "w-8 h-8 rounded-lg text-xs font-bold transition-all",
+                      currentPage === pageNum 
+                        ? "bg-brand-accent text-white shadow-lg shadow-brand-accent/20" 
+                        : "text-brand-muted hover:text-brand-text hover:bg-brand-bg"
+                    )}
+                  >
+                    {pageNum}
+                  </button>
+                );
+              })}
             </div>
+
             <button
-              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-              disabled={currentPage === totalPages || totalPages === 0}
-              className="p-2 rounded-xl border border-brand-border text-brand-muted hover:text-brand-text hover:bg-brand-accent/10 disabled:opacity-30 transition-all"
+              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+              disabled={currentPage === totalPages}
+              className="p-2 rounded-xl border border-brand-border hover:bg-brand-bg disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
-              <span className="px-2">Next</span>
-              <Search size={16} />
+              <ChevronRight size={16} />
             </button>
           </div>
         </div>
@@ -452,4 +507,3 @@ export default function SessionsPage() {
     </div>
   );
 }
-

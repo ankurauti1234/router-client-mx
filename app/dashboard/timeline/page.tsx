@@ -18,7 +18,7 @@ import * as d3 from 'd3';
 import DatePicker from 'react-datepicker';
 import { startOfDay, endOfDay, format, isSameDay } from 'date-fns';
 
-// --- Reusable Gantt Chart Component ---
+// --- Reusable Gantt Chart Component (mostly unchanged) ---
 const GanttChart = ({ 
   sessions,
   yField,
@@ -226,7 +226,6 @@ const GanttChart = ({
 
   const checkpoints = useMemo(() => {
     if (sessions.length === 0) return [];
-    // Just take a few representative points or all unique start times if small
     const sorted = [...sessions].sort((a, b) => a.startTime - b.startTime);
     const points = [];
     const step = Math.max(1, Math.floor(sorted.length / 10));
@@ -250,15 +249,12 @@ const GanttChart = ({
         </div>
       </div>
 
-      {/* Timeline Scroller with Checkpoints - Repositioned Above */}
       <div className="bg-brand-card/40 border border-brand-border rounded-3xl p-4 px-8 shadow-inner relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full bg-brand-accent/[0.02] pointer-events-none" />
         
         <div className="relative h-10 flex items-center group/scroller">
-          {/* Background Track */}
           <div className="absolute inset-0 h-2 bg-brand-border/40 rounded-full top-1/2 -translate-y-1/2 shadow-inner" />
           
-          {/* Checkpoints */}
           {checkpoints.map((cp, idx) => {
             const pos = ((cp.startTime - minTime) / (maxTime - minTime)) * 100;
             return (
@@ -270,7 +266,6 @@ const GanttChart = ({
               >
                 <div className="w-1 h-1 bg-white rounded-full opacity-0 group-hover/point:opacity-100 transition-opacity" />
                 
-                {/* Tooltip on hover */}
                 <div className="absolute bottom-full mb-2 opacity-0 group-hover/point:opacity-100 transition-all pointer-events-none translate-y-2 group-hover/point:translate-y-0">
                   <div className="bg-brand-text text-brand-card text-[8px] font-black py-1 px-2 rounded-md whitespace-nowrap shadow-xl">
                     {new Date(cp.startTime * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -281,7 +276,6 @@ const GanttChart = ({
             );
           })}
 
-          {/* Time Labels */}
           <div className="absolute left-0 -bottom-1 flex flex-col">
             <span className="text-[8px] font-mono font-bold text-brand-muted">{new Date(minTime * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
           </div>
@@ -333,32 +327,32 @@ export default function TimelinePage() {
       }
     } catch (err: any) {
       console.warn("API fetch failed or empty, using dummy data");
-      const dummy = [];
+      const dummy: any[] = [];
       const now = Math.floor(Date.now() / 1000);
-      const platforms = ['YouTube', 'Netflix', 'Facebook', 'Instagram', 'Windows', 'Android', 'WhatsApp', 'TikTok', 'Spotify'];
-      const categories = ['OTT', 'Social', 'System', 'Communication', 'Music'];
-      const routers = ['Router-Alpha', 'Router-Beta', 'Router-Gamma'];
-      const hostnames = ['MacBook-Pro', 'iPhone-13', 'Pixel-6', 'Windows-PC', 'iPad-Air', 'Smart-TV'];
+      const platforms = ['Windows', 'Android', 'iOS', 'macOS', 'Linux'];
+      const categories = ['Streaming', 'Social', 'Gaming', 'Productivity', 'Other'];
+      const routers = ['Router-A1', 'Router-B2', 'Router-C3'];
+      const hostnames = ['Laptop-Work', 'iPhone-14', 'Pixel-8', 'Desktop-PC', 'Smart-TV', 'Tablet'];
       
-      // Generate data for the last 7 days to make calendar selection meaningful
       for (let i = 0; i < 300; i++) {
         const start = now - Math.floor(Math.random() * (86400 * 7));
-        const duration = Math.floor(Math.random() * 7200) + 300; // 5 mins to 2 hours
+        const duration = Math.floor(Math.random() * 7200) + 300;
         const platform = platforms[Math.floor(Math.random() * platforms.length)];
         const category = categories[Math.floor(Math.random() * categories.length)];
         const router = routers[Math.floor(Math.random() * routers.length)];
         const hostname = hostnames[Math.floor(Math.random() * hostnames.length)];
         
         dummy.push({
-          id: `dummy-${i}`,
-          meterId: router,
-          hostname: hostname,
-          ip: `192.168.1.${10 + Math.floor(Math.random() * 50)}`,
-          mac: `00:11:22:33:44:${i.toString(16).padStart(2, '0')}`,
-          platform: platform,
-          category: category,
+          router_id: router,
+          hhid: `HH-${Math.floor(Math.random() * 1000).toString().padStart(4, '0')}`,
+          member: `User${Math.floor(Math.random() * 50)}`,
+          device_type: Math.random() > 0.5 ? 'Mobile' : 'Desktop',
+          hostname,
+          platform,
+          category,
           timestamp: start,
-          duration: duration
+          duration_sec: duration,
+          event: Math.random() > 0.3 ? 'connected' : 'active'
         });
       }
       setData(dummy.sort((a, b) => a.timestamp - b.timestamp));
@@ -374,22 +368,28 @@ export default function TimelinePage() {
   const allSessions = useMemo(() => {
     let filteredData = data;
     
+    // Normalize timestamp if needed (API might return ISO string)
+    filteredData = filteredData.map(d => ({
+      ...d,
+      timestamp: typeof d.timestamp === 'string' ? Math.floor(new Date(d.timestamp).getTime() / 1000) : d.timestamp
+    }));
+
     if (timeRange === 'custom' && startDate && endDate) {
       const startTs = startDate.getTime() / 1000;
       const endTs = endDate.getTime() / 1000;
-      filteredData = data.filter(d => d.timestamp >= startTs && d.timestamp <= endTs);
+      filteredData = filteredData.filter(d => d.timestamp >= startTs && d.timestamp <= endTs);
     } else if (timeRange !== 'all' && timeRange !== 'custom') {
       const now = Date.now() / 1000;
       const hours = parseInt(timeRange);
-      filteredData = data.filter(d => (now - d.timestamp) <= hours * 3600);
+      filteredData = filteredData.filter(d => (now - d.timestamp) <= hours * 3600);
     }
     
     const sessions = groupEventsIntoSessions(filteredData, gapThreshold);
     
     return sessions.filter(s => {
-      const matchesHHID = selectedHHID === 'all' || s.hhid === selectedHHID;
-      const matchesPlatform = selectedPlatform === 'all' || s.platform === selectedPlatform;
-      const matchesCategory = !selectedCategory || s.category === selectedCategory;
+      const matchesHHID    = selectedHHID    === 'all' || s.hhid      === selectedHHID;
+      const matchesPlatform = selectedPlatform === 'all' || s.platform   === selectedPlatform;
+      const matchesCategory = !selectedCategory || s.category    === selectedCategory;
       const matchesDuration = s.duration >= minDuration;
       
       return matchesHHID && matchesPlatform && matchesCategory && matchesDuration;
@@ -408,11 +408,11 @@ export default function TimelinePage() {
 
   const totalRouterGroups = useMemo(() => {
     const sessions = groupEventsIntoSessions(data, gapThreshold);
-    const groups = d3.group(sessions, d => d.meterId);
-    return Array.from(groups.entries()).map(([meterId, sessions]) => {
+    const groups = d3.group(sessions, d => d.router_id);
+    return Array.from(groups.entries()).map(([router_id, sessions]) => {
       const devices = new Set(sessions.map(s => s.hostname));
       return {
-        meterId,
+        router_id,
         deviceCount: devices.size,
         sessionCount: sessions.length
       };
@@ -421,7 +421,7 @@ export default function TimelinePage() {
 
   const routerGroups = useMemo(() => {
     return totalRouterGroups.map(totalInfo => {
-      const sessionsInRange = allSessions.filter(s => s.meterId === totalInfo.meterId);
+      const sessionsInRange = allSessions.filter(s => s.router_id === totalInfo.router_id);
       return {
         ...totalInfo,
         sessions: sessionsInRange
@@ -431,7 +431,7 @@ export default function TimelinePage() {
 
   const routerSessions = useMemo(() => {
     if (!selectedRouter) return [];
-    return allSessions.filter(s => s.meterId === selectedRouter);
+    return allSessions.filter(s => s.router_id === selectedRouter);
   }, [allSessions, selectedRouter]);
 
   const deviceSessions = useMemo(() => {
@@ -459,9 +459,9 @@ export default function TimelinePage() {
 
     return Array.from(groups.entries())
       .map(([platform, sessions]) => ({
-        platform,
+        platform: platform || 'Unknown',
         duration: sessions.reduce((acc, s) => acc + s.duration, 0),
-        color: platformColors[platform] || d3.interpolateRainbow(Math.random())
+        color: platformColors[platform as string] || d3.interpolateRainbow(Math.random())
       }))
       .sort((a, b) => b.duration - a.duration);
   }, [allSessions]);
@@ -469,15 +469,15 @@ export default function TimelinePage() {
   const filterOptions = useMemo(() => {
     const sessions = groupEventsIntoSessions(data, gapThreshold);
     return {
-      hhids: ['all', ...Array.from(new Set(sessions.map(s => s.hhid)))],
-      platforms: ['all', ...Array.from(new Set(sessions.map(s => s.platform)))],
-      categories: ['all', ...Array.from(new Set(sessions.map(s => s.category)))]
+      hhids:     ['all', ...Array.from(new Set(sessions.map(s => s.hhid    ))).filter((v): v is string => v != null)],
+      platforms: ['all', ...Array.from(new Set(sessions.map(s => s.platform))).filter((v): v is string => v != null)],
+      categories:['all', ...Array.from(new Set(sessions.map(s => s.category))).filter((v): v is string => v != null)],
     };
   }, [data, gapThreshold]);
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      {/* Navigation Breadcrumbs */}
+      {/* Navigation Breadcrumbs – updated field */}
       <div className="flex items-center gap-2 text-sm">
         <button 
           onClick={() => { setView('routers'); setSelectedRouter(null); setSelectedDevice(null); setSelectedCategory(null); }}
@@ -504,7 +504,7 @@ export default function TimelinePage() {
         )}
       </div>
 
-      {/* Platform Leaderboard */}
+      {/* Platform Leaderboard – mostly unchanged */}
       <div className="bg-brand-card/50 border border-brand-border rounded-[2rem] p-8 shadow-xl backdrop-blur-md">
         <div className="flex flex-col lg:flex-row gap-8">
           <div className="lg:w-1/3 space-y-4">
@@ -514,17 +514,16 @@ export default function TimelinePage() {
               </div>
               <div>
                 <h3 className="font-bold text-xl tracking-tight">Platform Leaderboard</h3>
-                <p className="text-xs text-brand-muted mt-1">Most watched platforms by total duration.</p>
+                <p className="text-xs text-brand-muted mt-1">Most used platforms by total duration.</p>
               </div>
             </div>
             
-            {/* Top Platform Highlight */}
             {platformLeaderboard.length > 0 && (
               <div className="p-6 bg-brand-accent/5 border border-brand-accent/10 rounded-3xl relative overflow-hidden group">
                 <div className="absolute -right-4 -bottom-4 opacity-10 group-hover:scale-110 transition-transform duration-500">
                   <BarChartHorizontal size={120} className="text-brand-accent" />
                 </div>
-                <p className="text-[10px] font-bold text-brand-accent uppercase tracking-widest mb-2">Dominant Platform</p>
+                <p className="text-[10px] font-bold text-brand-accent uppercase tracking-widest mb-2">Top Platform</p>
                 <h4 className="text-3xl font-black tracking-tighter text-brand-text">{platformLeaderboard[0].platform}</h4>
                 <div className="mt-4 flex items-end gap-2">
                   <span className="text-2xl font-mono font-bold text-brand-accent">{Math.round(platformLeaderboard[0].duration / 60)}</span>
@@ -590,7 +589,7 @@ export default function TimelinePage() {
               })}
               {platformLeaderboard.length === 0 && (
                 <div className="h-40 flex items-center justify-center border border-dashed border-brand-border rounded-3xl">
-                  <p className="text-xs text-brand-muted italic">No activity data available for this range.</p>
+                  <p className="text-xs text-brand-muted italic">No activity data in selected range.</p>
                 </div>
               )}
             </div>
@@ -598,6 +597,7 @@ export default function TimelinePage() {
         </div>
       </div>
 
+      {/* Timeline Controls */}
       {/* Timeline Controls - Refined UI */}
       <div className="bg-brand-card/50 border border-brand-border rounded-[2.5rem] p-8 shadow-2xl backdrop-blur-xl relative overflow-hidden space-y-8">
         <div className="absolute top-0 right-0 w-64 h-64 bg-brand-accent/5 rounded-full -mr-32 -mt-32 blur-3xl" />
@@ -757,7 +757,7 @@ export default function TimelinePage() {
         </div>
       </div>
 
-      {/* Main Content Area */}
+      {/* Main Content – updated field access */}
       <AnimatePresence mode="wait">
         {view === 'routers' && (
           <motion.div 
@@ -769,8 +769,8 @@ export default function TimelinePage() {
           >
             {routerGroups.map(router => (
               <button
-                key={router.meterId}
-                onClick={() => { setSelectedRouter(router.meterId); setView('router-gantt'); }}
+                key={router.router_id}
+                onClick={() => { setSelectedRouter(router.router_id); setView('router-gantt'); }}
                 className="group bg-brand-card/40 border border-brand-border rounded-[2rem] p-8 text-left hover:border-brand-accent/50 transition-all hover:shadow-2xl hover:shadow-brand-accent/10 relative overflow-hidden"
               >
                 <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
@@ -781,7 +781,7 @@ export default function TimelinePage() {
                     <div className="p-3 bg-brand-accent/10 rounded-xl">
                       <Server className="text-brand-accent h-5 w-5" />
                     </div>
-                    <h4 className="font-bold text-lg tracking-tight">{router.meterId}</h4>
+                    <h4 className="font-bold text-lg tracking-tight">{router.router_id}</h4>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
@@ -800,6 +800,11 @@ export default function TimelinePage() {
                 </div>
               </button>
             ))}
+            {routerGroups.length === 0 && !loading && (
+              <div className="col-span-full text-center py-16 text-brand-muted">
+                No router activity in the selected time range.
+              </div>
+            )}
           </motion.div>
         )}
 
@@ -819,8 +824,8 @@ export default function TimelinePage() {
                 <ArrowLeft size={20} className="text-brand-accent" />
               </button>
               <div>
-                <h3 className="font-bold text-2xl tracking-tight">{selectedRouter} - Device Activity</h3>
-                <p className="text-xs text-brand-muted font-bold uppercase tracking-widest mt-1">Click a category bar to drill down into platform details.</p>
+                <h3 className="font-bold text-2xl tracking-tight">{selectedRouter} – Device Activity</h3>
+                <p className="text-xs text-brand-muted font-bold uppercase tracking-widest mt-1">Click a category bar to see platform details.</p>
               </div>
             </div>
 
@@ -828,7 +833,7 @@ export default function TimelinePage() {
               sessions={routerSessions} 
               yField="hostname" 
               colorField="category"
-              title="Devices x Category Timeline"
+              title="Devices × Category Timeline"
               startTime={ganttTimeRange?.start}
               endTime={ganttTimeRange?.end}
               onBarClick={(s) => {
@@ -856,8 +861,8 @@ export default function TimelinePage() {
                 <ArrowLeft size={20} className="text-brand-accent" />
               </button>
               <div>
-                <h3 className="font-bold text-2xl tracking-tight">{selectedDevice} - {selectedCategory}</h3>
-                <p className="text-xs text-brand-muted font-bold uppercase tracking-widest mt-1">Platform usage breakdown for the selected category.</p>
+                <h3 className="font-bold text-2xl tracking-tight">{selectedDevice} – {selectedCategory}</h3>
+                <p className="text-xs text-brand-muted font-bold uppercase tracking-widest mt-1">Platform usage timeline for selected category.</p>
               </div>
             </div>
 
