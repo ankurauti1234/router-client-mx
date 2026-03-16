@@ -48,7 +48,7 @@ export default function SessionsPage() {
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await fetch("http://localhost:4000/api/router-events/router-events");  // ← corrected endpoint
+      const response = await fetch("https://api-router-dev.indirex.io/api/router-event");  // ← corrected endpoint
       if (!response.ok) throw new Error(`Failed: ${response.status}`);
       const fetchedData = await response.json();
       setData(fetchedData);
