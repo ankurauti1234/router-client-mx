@@ -126,7 +126,7 @@ const columns: ColumnDef<RowData>[] = [
     accessorKey: "member",
     cell: ({ getValue }) => (
       <span className="px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 text-xs font-semibold">
-        {(getValue() as string) ?? "—"}
+        {(getValue() as string) ?? "Unknown Device"}
       </span>
     ),
   },
