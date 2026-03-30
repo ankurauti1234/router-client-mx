@@ -27,7 +27,7 @@ interface PaginatedResponse {
 }
 
 const PAGE_SIZE = 10;
-const API_BASE  = "http://localhost:4000/api/router-events/router-events";
+const API_BASE  = "https://api-router-dev.indirex.io/api/router-events/router-events";
 
 export default function DashboardPage() {
   const { autoRefresh, refreshTrigger, setTitle, setSubtitle } = useDashboard();
