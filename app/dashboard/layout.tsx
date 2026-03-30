@@ -3,19 +3,25 @@
 import React, { useState } from 'react';
 import { Sidebar } from '@/components/Sidebar';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DashboardProvider, useDashboard } from '@/components/DashboardProvider';
+import { TimezoneProvider, useTimezone } from '@/components/TimezoneProvider';
 
 function DashboardHeader() {
   const { autoRefresh, setAutoRefresh, refreshNow, title, subtitle } = useDashboard();
+  const { timezone, setTimezone } = useTimezone();   // ← Correct way to use hook
+
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const handleManualRefresh = async () => {
     setIsRefreshing(true);
     refreshNow();
-    // Simulate a brief loading state for UX
     setTimeout(() => setIsRefreshing(false), 600);
+  };
+
+  const toggleTimezone = () => {
+    setTimezone(timezone === "IST" ? "MX" : "IST");
   };
 
   return (
@@ -26,6 +32,7 @@ function DashboardHeader() {
       </div>
       
       <div className="flex items-center gap-4">
+        {/* Refresh Controls */}
         <div className="flex items-center gap-2 bg-brand-card border border-brand-border p-1 rounded-2xl shadow-sm">
           <button 
             onClick={handleManualRefresh}
@@ -55,6 +62,41 @@ function DashboardHeader() {
             Auto-Refresh: {autoRefresh ? "On" : "Off"}
           </button>
         </div>
+
+        {/* Timezone Toggle */}
+        <div className="flex items-center gap-2 bg-brand-card border border-brand-border px-4 py-2 rounded-2xl">
+          <Clock size={16} className="text-brand-muted" />
+          <span className="text-xs font-medium text-brand-muted">Timezone:</span>
+          
+          <button
+            onClick={toggleTimezone}
+            className="flex items-center gap-2 px-3 py-1 rounded-xl bg-brand-bg border border-brand-border hover:border-brand-accent transition-all active:scale-95"
+          >
+            <span className={cn(
+              "text-xs font-bold transition-colors",
+              timezone === "IST" ? "text-brand-accent" : "text-brand-muted"
+            )}>
+              IST
+            </span>
+            
+            <div className="w-9 h-5 bg-brand-border rounded-full relative cursor-pointer">
+              <div 
+                className={cn(
+                  "absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all duration-200",
+                  timezone === "IST" ? "left-0.5" : "left-5"
+                )} 
+              />
+            </div>
+
+            <span className={cn(
+              "text-xs font-bold transition-colors",
+              timezone === "MX" ? "text-brand-accent" : "text-brand-muted"
+            )}>
+              MX
+            </span>
+          </button>
+        </div>
+
         <ThemeToggle />
       </div>
     </header>
@@ -84,9 +126,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <DashboardProvider>
-      <DashboardLayoutContent>
-        {children}
-      </DashboardLayoutContent>
+      <TimezoneProvider>
+        <DashboardLayoutContent>
+          {children}
+        </DashboardLayoutContent>
+      </TimezoneProvider>
     </DashboardProvider>
   );
 }

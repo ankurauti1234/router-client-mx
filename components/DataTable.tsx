@@ -3,7 +3,6 @@ import {
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
-  getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
@@ -11,40 +10,42 @@ import {
   type ColumnFiltersState,
   type VisibilityState,
 } from "@tanstack/react-table";
-import { 
-  ArrowUpDown, 
-  ChevronDown, 
-  ChevronLeft, 
-  ChevronRight, 
-  Filter, 
-  RefreshCw,
+import {
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Filter,
   Search,
-  MoreHorizontal
+  Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { findValue } from "@/lib/dataUtils";
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from "lucide-react";
-
+import { useTimezone } from '@/components/TimezoneProvider';
 export type RowData = {
-  router_id: string;          // was deviceId
-  hhid: string | null;
-  timestamp: string | number; // now it's Date from to_timestamp, but API returns ISO string or number
-  type_id: number;            // was type
-  event: string | null;       // connected / active / ...
-  hostname: string | null;
-  platform: string | null;
-  category: string | null;
+  router_id:    string;
+  hhid:         string | null;
+  timestamp:    string | number;
+  type_id:      number;
+  event:        string | null;
+  hostname:     string | null;
+  platform:     string | null;
+  category:     string | null;
   duration_sec: number | null;
-  member: string | null;      // member_code
-  device_type: string | null;
+  member:       string | null;
+  device_type:  string | null;
 };
 
 const columns: ColumnDef<RowData>[] = [
   {
     id: "srNo",
     header: "Sr No",
-    cell: ({ row }) => row.index + 1,
+    cell: ({ row, table }) => {
+      const { currentPage, pageSize } = (table.options.meta ?? {}) as { currentPage: number; pageSize: number };
+      return (currentPage - 1) * pageSize + row.index + 1;
+    },
     enableSorting: false,
     enableHiding: false,
   },
@@ -101,25 +102,15 @@ const columns: ColumnDef<RowData>[] = [
     ),
     cell: ({ getValue }) => {
       const ts = getValue() as string | number;
-      // API likely returns ISO string from to_timestamp
-      const date = new Date(ts);
+      const { formatTimestamp } = useTimezone();        // ← Add this
+  
       return (
-        <div className="text-brand-muted">
-          {isNaN(date.getTime()) ? "—" : date.toLocaleString()}
+        <div className="text-brand-muted font-mono text-sm">
+          {formatTimestamp(ts)}
         </div>
       );
     },
   },
-  // {
-  //   accessorKey: "type_id",
-  //   id: "Type",
-  //   header: "Type",
-  //   filterFn: (row, id, filterValue) => {
-  //     if (filterValue === undefined || filterValue === "all") return true;
-  //     const value = row.getValue(id) as number;
-  //     return String(value) === filterValue;
-  //   },
-  // },
   {
     id: "member",
     header: "Member",
@@ -172,16 +163,29 @@ const columns: ColumnDef<RowData>[] = [
 ];
 
 interface DataTableProps {
-  data: RowData[];
+  data:         RowData[];
+  loading:      boolean;
+  currentPage:  number;
+  totalPages:   number;
+  totalRecords: number;
+  pageSize:     number;
+  onPageChange: (page: number) => void;
 }
 
-export const DataTable = ({ data }: DataTableProps) => {
-  const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+export const DataTable = ({
+  data,
+  loading,
+  currentPage,
+  totalPages,
+  totalRecords,
+  pageSize,
+  onPageChange,
+}: DataTableProps) => {
+  const [sorting, setSorting]                   = React.useState<SortingState>([]);
+  const [columnFilters, setColumnFilters]       = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = React.useState({});
-  const [isFilterOpen, setIsFilterOpen] = React.useState(false);
-  const [isColumnsOpen, setIsColumnsOpen] = React.useState(false);
+  const [isFilterOpen, setIsFilterOpen]         = React.useState(false);
+  const [isColumnsOpen, setIsColumnsOpen]       = React.useState(false);
 
   const table = useReactTable<RowData>({
     data,
@@ -189,43 +193,38 @@ export const DataTable = ({ data }: DataTableProps) => {
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    initialState: {
-      pagination: { pageSize: 10 },
-    },
-    state: {
-      sorting,
-      columnFilters,
-      columnVisibility,
-      rowSelection,
-    },
+    // No getPaginationRowModel — pagination is fully server-side
+    meta: { currentPage, pageSize },
+    state: { sorting, columnFilters, columnVisibility },
   });
+
+  const rangeStart = (currentPage - 1) * pageSize + 1;
+  const rangeEnd   = Math.min(currentPage * pageSize, totalRecords);
 
   return (
     <div className="bg-brand-card border border-brand-border rounded-2xl overflow-hidden shadow-sm">
+      {/* ── Header ── */}
       <div className="p-6 border-b border-brand-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <h3 className="font-semibold text-lg">Recent Events</h3>
         <div className="flex items-center gap-3 w-full sm:w-auto">
-        <div className="relative flex-1 sm:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-muted" size={14} />
-          <input 
-            type="text" 
-            placeholder="Filter Router ID..."
-            value={(table.getColumn("router_id")?.getFilterValue() as string) ?? ""}
-            onChange={(e) => table.getColumn("router_id")?.setFilterValue(e.target.value)}
-            className="w-full bg-brand-bg border border-brand-border rounded-xl pl-9 pr-4 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-accent/50 transition-all"
-          />
-        </div>
+
+          <div className="relative flex-1 sm:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-muted" size={14} />
+            <input
+              type="text"
+              placeholder="Filter Router ID..."
+              value={(table.getColumn("router_id")?.getFilterValue() as string) ?? ""}
+              onChange={e => table.getColumn("router_id")?.setFilterValue(e.target.value)}
+              className="w-full bg-brand-bg border border-brand-border rounded-xl pl-9 pr-4 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-accent/50 transition-all"
+            />
+          </div>
+
           <div className="relative">
-            <button 
-              onClick={() => {
-                setIsColumnsOpen(!isColumnsOpen);
-                setIsFilterOpen(false);
-              }}
+            <button
+              onClick={() => { setIsColumnsOpen(!isColumnsOpen); setIsFilterOpen(false); }}
               className={cn(
                 "flex items-center gap-2 px-3 py-1.5 border rounded-xl text-xs font-medium transition-colors",
                 isColumnsOpen
@@ -236,10 +235,9 @@ export const DataTable = ({ data }: DataTableProps) => {
               <ArrowUpDown size={14} className="rotate-90" />
               Columns
             </button>
-
             <AnimatePresence>
               {isColumnsOpen && (
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0, y: 10, scale: 0.95 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 10, scale: 0.95 }}
@@ -247,32 +245,22 @@ export const DataTable = ({ data }: DataTableProps) => {
                 >
                   <div className="flex items-center justify-between mb-3">
                     <h4 className="font-bold text-sm">Toggle Columns</h4>
-                    <button onClick={() => setIsColumnsOpen(false)} className="text-brand-muted hover:text-brand-text">
-                      <X size={14} />
-                    </button>
+                    <button onClick={() => setIsColumnsOpen(false)} className="text-brand-muted hover:text-brand-text"><X size={14} /></button>
                   </div>
                   <div className="space-y-1 max-h-64 overflow-y-auto pr-1">
-                    {table
-                      .getAllColumns()
-                      .filter((column) => column.getCanHide())
-                      .map((column) => {
-                        return (
-                          <label
-                            key={column.id}
-                            className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-brand-bg cursor-pointer transition-colors"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={column.getIsVisible()}
-                              onChange={(e) => column.toggleVisibility(!!e.target.checked)}
-                              className="w-4 h-4 rounded border-brand-border text-brand-accent focus:ring-brand-accent bg-transparent"
-                            />
-                            <span className="text-xs capitalize text-brand-text">
-                              {column.id.replace(/([A-Z])/g, ' $1').trim()}
-                            </span>
-                          </label>
-                        );
-                      })}
+                    {table.getAllColumns().filter(col => col.getCanHide()).map(col => (
+                      <label key={col.id} className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-brand-bg cursor-pointer transition-colors">
+                        <input
+                          type="checkbox"
+                          checked={col.getIsVisible()}
+                          onChange={e => col.toggleVisibility(!!e.target.checked)}
+                          className="w-4 h-4 rounded border-brand-border text-brand-accent focus:ring-brand-accent bg-transparent"
+                        />
+                        <span className="text-xs capitalize text-brand-text">
+                          {col.id.replace(/([A-Z])/g, ' $1').trim()}
+                        </span>
+                      </label>
+                    ))}
                   </div>
                 </motion.div>
               )}
@@ -280,11 +268,8 @@ export const DataTable = ({ data }: DataTableProps) => {
           </div>
 
           <div className="relative">
-            <button 
-              onClick={() => {
-                setIsFilterOpen(!isFilterOpen);
-                setIsColumnsOpen(false);
-              }}
+            <button
+              onClick={() => { setIsFilterOpen(!isFilterOpen); setIsColumnsOpen(false); }}
               className={cn(
                 "flex items-center gap-2 px-3 py-1.5 border rounded-xl text-xs font-medium transition-colors",
                 isFilterOpen || columnFilters.length > 0
@@ -300,10 +285,9 @@ export const DataTable = ({ data }: DataTableProps) => {
                 </span>
               )}
             </button>
-
             <AnimatePresence>
               {isFilterOpen && (
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0, y: 10, scale: 0.95 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 10, scale: 0.95 }}
@@ -311,64 +295,31 @@ export const DataTable = ({ data }: DataTableProps) => {
                 >
                   <div className="flex items-center justify-between mb-4">
                     <h4 className="font-bold text-sm">Advanced Filters</h4>
-                    <button onClick={() => setIsFilterOpen(false)} className="text-brand-muted hover:text-brand-text">
-                      <X size={16} />
-                    </button>
+                    <button onClick={() => setIsFilterOpen(false)} className="text-brand-muted hover:text-brand-text"><X size={16} /></button>
                   </div>
-
                   <div className="space-y-4">
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">Platform</label>
-                      <input 
+                      <input
                         type="text"
                         placeholder="e.g. Windows, Android"
                         value={(table.getColumn("platform")?.getFilterValue() as string) ?? ""}
-                        onChange={(e) => table.getColumn("platform")?.setFilterValue(e.target.value)}
+                        onChange={e => table.getColumn("platform")?.setFilterValue(e.target.value)}
                         className="w-full bg-brand-bg border border-brand-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-accent/50"
                       />
                     </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">Type</label>
-                      <select 
-                        value={(table.getColumn("Type")?.getFilterValue() as string) ?? "all"}
-                        onChange={(e) => table.getColumn("Type")?.setFilterValue(e.target.value === "all" ? "" : e.target.value)}
-                        className="w-full bg-brand-bg border border-brand-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-accent/50"
-                      >
-                        <option value="all">All Types</option>
-                        <option value="10">Type 10</option>
-                        <option value="11">Type 11</option>
-                        <option value="0">Type 0</option>
-                      </select>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">Source IP</label>
-                      <input 
-                        type="text"
-                        placeholder="e.g. 192.168.1.1"
-                        value={(table.getColumn("sourceIP")?.getFilterValue() as string) ?? ""}
-                        onChange={(e) => table.getColumn("sourceIP")?.setFilterValue(e.target.value)}
-                        className="w-full bg-brand-bg border border-brand-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-accent/50"
-                      />
-                    </div>
-
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">Category</label>
-                      <input 
+                      <input
                         type="text"
                         placeholder="e.g. STREAMING"
                         value={(table.getColumn("category")?.getFilterValue() as string) ?? ""}
-                        onChange={(e) => table.getColumn("category")?.setFilterValue(e.target.value)}
+                        onChange={e => table.getColumn("category")?.setFilterValue(e.target.value)}
                         className="w-full bg-brand-bg border border-brand-border rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-accent/50"
                       />
                     </div>
-
-                    <button 
-                      onClick={() => {
-                        table.resetColumnFilters();
-                        setIsFilterOpen(false);
-                      }}
+                    <button
+                      onClick={() => { table.resetColumnFilters(); setIsFilterOpen(false); }}
                       className="w-full py-2 text-xs font-bold text-rose-500 hover:bg-rose-500/10 rounded-xl transition-colors"
                     >
                       Clear All Filters
@@ -380,13 +331,19 @@ export const DataTable = ({ data }: DataTableProps) => {
           </div>
         </div>
       </div>
-      
-      <div className="overflow-x-auto">
+
+      {/* ── Table body ── */}
+      <div className="overflow-x-auto relative">
+        {loading && (
+          <div className="absolute inset-0 bg-brand-card/60 backdrop-blur-sm flex items-center justify-center z-10">
+            <Loader2 size={24} className="animate-spin text-brand-accent" />
+          </div>
+        )}
         <table className="w-full text-left border-collapse">
           <thead>
-            {table.getHeaderGroups().map(headerGroup => (
-              <tr key={headerGroup.id} className="bg-white/[0.02] border-b border-brand-border">
-                {headerGroup.headers.map(header => (
+            {table.getHeaderGroups().map(hg => (
+              <tr key={hg.id} className="bg-white/[0.02] border-b border-brand-border">
+                {hg.headers.map(header => (
                   <th key={header.id} className="px-6 py-4 text-xs font-semibold text-brand-muted uppercase tracking-wider">
                     {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                   </th>
@@ -397,7 +354,7 @@ export const DataTable = ({ data }: DataTableProps) => {
           <tbody className="divide-y divide-brand-border">
             {table.getRowModel().rows.length > 0 ? (
               table.getRowModel().rows.map(row => (
-                <tr key={row.id} className="hover:bg-white/[0.02] transition-colors group">
+                <tr key={row.id} className="hover:bg-white/[0.02] transition-colors">
                   {row.getVisibleCells().map(cell => (
                     <td key={cell.id} className="px-6 py-4 text-sm">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -416,32 +373,81 @@ export const DataTable = ({ data }: DataTableProps) => {
         </table>
       </div>
 
+      {/* ── Pagination footer ── */}
       <div className="p-6 border-t border-brand-border flex flex-col sm:flex-row items-center justify-between gap-4">
         <p className="text-xs text-brand-muted">
-          Showing <span className="text-brand-text font-medium">
-            {table.getState().pagination.pageIndex * table.getState().pagination.pageSize + 1}-
-            {Math.min((table.getState().pagination.pageIndex + 1) * table.getState().pagination.pageSize, table.getFilteredRowModel().rows.length)}
-          </span> of <span className="text-brand-text font-medium">{table.getFilteredRowModel().rows.length}</span> entries
+          Showing{" "}
+          <span className="text-brand-text font-medium">{rangeStart}–{rangeEnd}</span>
+          {" "}of{" "}
+          <span className="text-brand-text font-medium">{totalRecords.toLocaleString()}</span>
+          {" "}entries
         </p>
-        <div className="flex items-center gap-2">
-          <button 
+
+        <div className="flex items-center gap-1">
+          <button
             className="p-2 rounded-lg border border-brand-border text-brand-muted hover:text-brand-text hover:bg-brand-accent/10 transition-all disabled:opacity-30"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
+            onClick={() => onPageChange(1)}
+            disabled={currentPage === 1 || loading}
+            title="First page"
+          >
+            <ChevronsLeft size={16} />
+          </button>
+
+          <button
+            className="p-2 rounded-lg border border-brand-border text-brand-muted hover:text-brand-text hover:bg-brand-accent/10 transition-all disabled:opacity-30"
+            onClick={() => onPageChange(currentPage - 1)}
+            disabled={currentPage === 1 || loading}
+            title="Previous page"
           >
             <ChevronLeft size={16} />
           </button>
-          <div className="flex items-center gap-1">
-            <span className="text-xs font-medium text-brand-muted px-2">
-              Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}
-            </span>
+
+          {/* Smart page pills: always show first, last, and ±1 around current */}
+          <div className="flex items-center gap-1 mx-1">
+            {Array.from({ length: totalPages }, (_, i) => i + 1)
+              .filter(p => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
+              .reduce<(number | "…")[]>((acc, p, idx, arr) => {
+                if (idx > 0 && p - (arr[idx - 1] as number) > 1) acc.push("…");
+                acc.push(p);
+                return acc;
+              }, [])
+              .map((item, idx) =>
+                item === "…" ? (
+                  <span key={`ellipsis-${idx}`} className="px-1 text-xs text-brand-muted">…</span>
+                ) : (
+                  <button
+                    key={item}
+                    onClick={() => onPageChange(item as number)}
+                    disabled={loading}
+                    className={cn(
+                      "w-8 h-8 rounded-lg text-xs font-medium transition-all",
+                      item === currentPage
+                        ? "bg-brand-accent text-white shadow-md shadow-brand-accent/30"
+                        : "border border-brand-border text-brand-muted hover:bg-brand-accent/10 hover:text-brand-accent"
+                    )}
+                  >
+                    {item}
+                  </button>
+                )
+              )}
           </div>
-          <button 
+
+          <button
             className="p-2 rounded-lg border border-brand-border text-brand-muted hover:text-brand-text hover:bg-brand-accent/10 transition-all disabled:opacity-30"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
+            onClick={() => onPageChange(currentPage + 1)}
+            disabled={currentPage === totalPages || loading}
+            title="Next page"
           >
             <ChevronRight size={16} />
+          </button>
+
+          <button
+            className="p-2 rounded-lg border border-brand-border text-brand-muted hover:text-brand-text hover:bg-brand-accent/10 transition-all disabled:opacity-30"
+            onClick={() => onPageChange(totalPages)}
+            disabled={currentPage === totalPages || loading}
+            title="Last page"
+          >
+            <ChevronsRight size={16} />
           </button>
         </div>
       </div>

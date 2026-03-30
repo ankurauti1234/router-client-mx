@@ -1,167 +1,216 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { 
-  Activity, 
-  Cpu, 
-  ShieldCheck, 
-  Smartphone,
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import {
   Globe,
   Layers,
-  ListChecks
+  ListChecks,
+  Download,
+  Calendar,
 } from 'lucide-react';
+import DatePicker from 'react-datepicker';
+import "react-datepicker/dist/react-datepicker.css";
+import { startOfDay, endOfDay } from 'date-fns';
 
-// Modular Components
 import { StatCard } from '@/components/StatCard';
-import { TrafficChart } from '@/components/TrafficChart';
-import { PlatformChart } from '@/components/PlatformChart';
 import { DataTable, type RowData } from '@/components/DataTable';
-import { findValue } from '@/lib/dataUtils';
 import { useDashboard } from '@/components/DashboardProvider';
+import { MiddlewareState, DetectOverflowOptions, Derivable, Platform, MiddlewareData, MiddlewareReturn } from '@floating-ui/core';
+import { Elements } from '@floating-ui/dom';
+import { SideObject, Placement, Strategy, ElementRects } from '@floating-ui/utils';
 
-// --- Mock Data (Fallback) ---
+interface PaginatedResponse {
+  data: RowData[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
 
-// const MOCK_TABLE_DATA: RowData[] = [
-//   { id: 1, deviceId: 'Router00003', timestamp: 1740933701, type: 10, details: { domain_activity: { platform: 'Windows', category: 'OTHER', event: 'connected', hostname: 'DESKTOP-OCOPN N4', mac: 'F8:5E:A0:DD:98:01', source_ip_v4: '192.168.3.109' } } },
-//   { id: 2, deviceId: 'Router00008', timestamp: 1740919478, type: 10, details: { domain_activity: { platform: 'Android', category: 'STREAMING', event: 'active', hostname: 'Pixel-7-Pro', mac: 'A4:5E:B0:CC:12:34', source_ip_v4: '192.168.1.10' } } },
-//   { id: 3, deviceId: 'Router00001', timestamp: 1740893400, type: 10, details: { domain_activity: { platform: 'iOS', category: 'SOCIAL', event: 'connected', hostname: 'iPhone-15', mac: 'C1:22:D3:E4:F5:66', source_ip_v4: '192.168.0.5' } } },
-//   { id: 4, deviceId: 'Router00005', timestamp: 1740924922, type: 10, details: { domain_activity: { platform: 'Linux', category: 'DEVELOPMENT', event: 'active', hostname: 'Workstation-01', mac: 'E2:44:A1:B2:C3:D4', source_ip_v4: '192.168.1.55' } } },
-// ];
-
-// const CHART_DATA = [
-//   { time: '00:00', traffic: 120 },
-//   { time: '04:00', traffic: 80 },
-//   { time: '08:00', traffic: 450 },
-//   { time: '12:00', traffic: 890 },
-//   { time: '16:00', traffic: 670 },
-//   { time: '20:00', traffic: 980 },
-//   { time: '23:59', traffic: 340 },
-// ];
+const PAGE_SIZE = 10;
+const API_BASE  = "http://localhost:4000/api/router-events/router-events";
 
 export default function DashboardPage() {
-  // User's data fetching logic
-  const [data, setData] = useState<RowData[]>([]);
-  const [loading, setLoading] = useState(true);
   const { autoRefresh, refreshTrigger, setTitle, setSubtitle } = useDashboard();
-  const [refreshInterval] = useState<number>(5);
+
+  // Pagination
+  const [currentPage, setCurrentPage]   = useState(1);
+  const [totalPages, setTotalPages]     = useState(1);
+  const [totalRecords, setTotalRecords] = useState(0);
+
+  // Data
+  const [data, setData]       = useState<RowData[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Date range
+  const [startDate, setStartDate] = useState<Date | null>(null);
+  const [endDate, setEndDate]     = useState<Date | null>(null);
 
   useEffect(() => {
     setTitle("Network Activity");
     setSubtitle("Real-time monitoring of connected devices and traffic.");
   }, [setTitle, setSubtitle]);
 
-  const fetchData = useCallback(async () => {
+  // ─── Core fetch ───────────────────────────────────────────────────────────
+  // showSpinner = false during background auto-refreshes so the table
+  // never blurs. New rows appear in place without any visual interruption.
+  const fetchData = useCallback(async (page: number, showSpinner: boolean) => {
     try {
-      setLoading(true);
-      const response = await fetch("https://api-router-dev.indirex.io/api/router-events/router-events");
+      if (showSpinner) setLoading(true);
+  
+      const url = new URL(API_BASE);
+      url.searchParams.set("page", String(page));
+      url.searchParams.set("limit", String(PAGE_SIZE));
+      if (startDate) url.searchParams.set("startDate", startOfDay(startDate).toISOString());
+      if (endDate)   url.searchParams.set("endDate",   endOfDay(endDate).toISOString());
+  
+      const response = await fetch(url.toString());
       if (!response.ok) throw new Error(`Failed: ${response.status}`);
-      const fetchedData: RowData[] = await response.json();
-      setData(fetchedData);
+  
+      const result: PaginatedResponse = await response.json();
+  
+      setData(result.data);
+      setTotalPages(result.totalPages);
+      setTotalRecords(result.total);
+  
+      // Only update currentPage if backend returns a different valid page (rare case)
+      if (result.page && result.page !== page && result.page <= result.totalPages) {
+        setCurrentPage(result.page);
+      }
     } catch (err: any) {
-      console.warn("API fetch failed, using mock data:", err.message);
+      console.warn("API fetch failed:", err.message);
     } finally {
-      setLoading(false);
+      if (showSpinner) setLoading(false);
     }
-  }, []);
+  }, [startDate, endDate]);
 
+  // Page change, date filter change, or manual refresh → show spinner
   useEffect(() => {
-    fetchData();
-  }, [fetchData, refreshTrigger]);
+    fetchData(currentPage, true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, startDate, endDate, refreshTrigger]);
 
+  // Auto-refresh → silent background update, no spinner, no blur
   useEffect(() => {
-    let interval: NodeJS.Timeout | null = null;
-    if (autoRefresh) {
-      interval = setInterval(fetchData, refreshInterval * 1000);
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [autoRefresh, refreshInterval, fetchData]);
+    if (!autoRefresh) return;
+    const interval = setInterval(() => {
+      fetchData(currentPage, false); // <-- false means no loading overlay
+    }, 5_000);
+    return () => clearInterval(interval);
+  }, [autoRefresh, currentPage, fetchData]);
 
-  // Calculate stats from real data
-  const stats = useMemo(() => {
-    const totalEvents = data.length;
-  
-    const activeDevices = data.filter(item => {
-      const event = item.event;
-      return event === "connected" || event === "active";
-    }).length;
-  
-    // If you want unique routers instead of IPs
-    const uniqueRouters = new Set(data.map(item => item.router_id)).size;
-  
-    const uniquePlatforms = new Set(
-      data.map(item => item.platform).filter(Boolean)
-    ).size;
-  
-    return {
-      totalEvents,
-      activeDevices,
-      uniqueIPs: uniqueRouters,     // changed meaning – or keep old if you add IP later
-      uniquePlatforms,
-    };
-  }, [data]);
-  
-  // Platform distribution
-  const platformStats = useMemo(() => {
-    const counts: Record<string, number> = {};
-    data.forEach(item => {
-      const platform = item.platform || "Unknown";
-      counts[platform] = (counts[platform] || 0) + 1;
+  // When date range changes reset to page 1
+  const handleDateChange = (update: [Date | null, Date | null]) => {
+    const [start, end] = update;
+    setStartDate(start);
+    setEndDate(end);
+    setCurrentPage(1);
+  };
+
+  // ─── Stats ────────────────────────────────────────────────────────────────
+  const stats = useMemo(() => ({
+    totalEvents:     totalRecords,
+    uniqueIPs:       new Set(data.map(i => i.router_id)).size,
+    uniquePlatforms: new Set(data.map(i => i.platform).filter(Boolean)).size,
+  }), [data, totalRecords]);
+
+  // ─── CSV export (current page only) ───────────────────────────────────────
+  const exportToCSV = () => {
+    if (data.length === 0) return;
+    const headers = ["Sr No","Status","Router ID","HHID","Timestamp","Member","Platform","Category","Device Type","Hostname","Duration (s)"];
+    const rows = data.map((row, i) => {
+      const ts = row.timestamp;
+      const dateStr = typeof ts === "number"
+        ? new Date(ts < 1e12 ? ts * 1000 : ts).toLocaleString()
+        : new Date(ts).toLocaleString();
+      return [
+        (currentPage - 1) * PAGE_SIZE + i + 1,
+        row.event       || "—",
+        row.router_id   || "—",
+        row.hhid        || "—",
+        `"${dateStr.replace(/"/g, '""')}"`,
+        row.member      || "—",
+        row.platform    || "—",
+        row.category    || "—",
+        row.device_type || "—",
+        row.hostname    || "—",
+        row.duration_sec ?? 0,
+      ].join(",");
     });
-  
-    const total = data.length || 1;
-    const colors = ['#0ea5e9', '#10b981', '#f43f5e', '#f59e0b', '#6366f1', '#8b5cf6'];
-  
-    return Object.entries(counts)
-      .map(([name, count], index) => ({
-        name,
-        count: Math.round((count / total) * 100),
-        color: colors[index % colors.length]
-      }))
-      .sort((a, b) => b.count - a.count);
-  }, [data]);
+
+    const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+    const link  = Object.assign(document.createElement("a"), {
+      href:     URL.createObjectURL(blob),
+      download: `network_activity_${new Date().toISOString().split("T")[0]}.csv`,
+      style:    "visibility:hidden",
+    });
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   return (
     <div className="space-y-8">
-      {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* <StatCard 
-          title="Active Connections" 
-          value={stats.activeDevices.toString()} 
-          icon={Smartphone} 
-          trend={stats.activeDevices > 0 ? "+1" : "0"} 
-        /> */}
-        <StatCard 
-          title="Total Event Logs" 
-          value={stats.totalEvents.toString()} 
-          icon={ListChecks} 
-          trend={stats.totalEvents > 0 ? `+${stats.totalEvents}` : "0"} 
-        />
-        <StatCard 
-          title="Unique Source IPs" 
-          value={stats.uniqueIPs.toString()} 
-          icon={Globe} 
-        />
-        <StatCard 
-          title="Detected Platforms" 
-          value={stats.uniquePlatforms.toString()} 
-          icon={Layers} 
-        />
+      {/* Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <StatCard title="Total Event Logs"   value={stats.totalEvents.toLocaleString()} icon={ListChecks} trend={`+${stats.totalEvents.toLocaleString()}`} />
+        <StatCard title="Unique Source IPs"  value={stats.uniqueIPs.toString()}         icon={Globe} />
+        <StatCard title="Detected Platforms" value={stats.uniquePlatforms.toString()}   icon={Layers} />
       </div>
 
-      {/* Charts Section */}
-      <div className="grid lg:grid-cols-3 gap-6">
-        {/* <div className="lg:col-span-2">
-          <TrafficChart data={CHART_DATA} />
+      {/* Filters & Actions */}
+      {/* <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-brand-card/50 border border-brand-border p-6 rounded-[2rem] shadow-xl backdrop-blur-md">
+        <div className="flex items-center gap-4 w-full md:w-auto">
+          <div className="flex items-center gap-3 bg-brand-bg/80 p-2 px-4 rounded-xl border border-brand-border shadow-inner">
+            <Calendar size={14} className="text-brand-accent" />
+            <DatePicker
+              selectsRange
+              startDate={startDate}
+              endDate={endDate}
+              onChange={handleDateChange}
+              isClearable
+              placeholderText="Filter by date range"
+              dateFormat="MMM d, yyyy"
+              popperPlacement="bottom-start"
+              popperModifiers={[
+                {
+                  name: "preventOverflow",
+                  options: { boundary: "viewport" },
+                  fn: function (state: { x: number; y: number; platform: { detectOverflow: (state: MiddlewareState, options?: DetectOverflowOptions | Derivable<DetectOverflowOptions> | undefined) => Promise<SideObject>; } & Platform; placement: Placement; strategy: Strategy; initialPlacement: Placement; middlewareData: MiddlewareData; rects: ElementRects; elements: Elements; }): MiddlewareReturn | Promise<MiddlewareReturn> {
+                    throw new Error('Function not implemented.');
+                  }
+                },
+              ]}
+              className="bg-transparent text-xs text-brand-text font-bold outline-none cursor-pointer w-44"
+            />
+          </div>
+
+          {(startDate || endDate) && (
+            <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-brand-accent/10 text-brand-accent border border-brand-accent/20">
+              Filtered
+            </span>
+          )}
         </div>
-        <div>
-          <PlatformChart data={platformStats} />
-        </div> */}
-      </div>
 
-      {/* Data Table */}
-      <DataTable data={data} />
+        <button
+          onClick={exportToCSV}
+          disabled={data.length === 0}
+          className="flex items-center gap-2 px-6 py-2 bg-brand-accent text-white rounded-xl text-xs font-bold hover:shadow-lg hover:shadow-brand-accent/30 transition-all active:scale-95 disabled:opacity-50 disabled:scale-100"
+        >
+          <Download size={14} />
+          Export CSV
+        </button>
+      </div> */}
+
+      {/* Table */}
+      <DataTable
+        data={data}
+        loading={loading}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalRecords={totalRecords}
+        pageSize={PAGE_SIZE}
+        onPageChange={setCurrentPage}
+      />
     </div>
   );
 }
