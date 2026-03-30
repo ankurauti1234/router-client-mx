@@ -74,7 +74,9 @@ export default function ReportsPage() {
 
       setProgress(100);
 
-      const blob = new Blob(chunks, { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(chunks as BlobPart[], {
+        type: "text/csv;charset=utf-8;",
+      });
 
       // Count rows (subtract 1 for header)
       const text = await blob.text();
