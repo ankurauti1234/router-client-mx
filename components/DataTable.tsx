@@ -163,13 +163,15 @@ const columns: ColumnDef<RowData>[] = [
 ];
 
 interface DataTableProps {
-  data:         RowData[];
-  loading:      boolean;
-  currentPage:  number;
-  totalPages:   number;
-  totalRecords: number;
-  pageSize:     number;
-  onPageChange: (page: number) => void;
+  data:               RowData[];
+  loading:            boolean;
+  currentPage:        number;
+  totalPages:         number;
+  totalRecords:       number;
+  pageSize:           number;
+  onPageChange:       (page: number) => void;
+  routerIdSearch:     string;                        // ← new
+  onRouterIdSearch:   (value: string) => void;       // ← new
 }
 
 export const DataTable = ({
@@ -180,6 +182,8 @@ export const DataTable = ({
   totalRecords,
   pageSize,
   onPageChange,
+  routerIdSearch,       // ← new
+  onRouterIdSearch,     // ← new
 }: DataTableProps) => {
   const [sorting, setSorting]                   = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters]       = React.useState<ColumnFiltersState>([]);
@@ -211,16 +215,24 @@ export const DataTable = ({
         <h3 className="font-semibold text-lg">Recent Events</h3>
         <div className="flex items-center gap-3 w-full sm:w-auto">
 
-          <div className="relative flex-1 sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-muted" size={14} />
-            <input
-              type="text"
-              placeholder="Filter Router ID..."
-              value={(table.getColumn("router_id")?.getFilterValue() as string) ?? ""}
-              onChange={e => table.getColumn("router_id")?.setFilterValue(e.target.value)}
-              className="w-full bg-brand-bg border border-brand-border rounded-xl pl-9 pr-4 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-accent/50 transition-all"
-            />
-          </div>
+        <div className="relative flex-1 sm:w-64">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-muted" size={14} />
+          <input
+            type="text"
+            placeholder="Filter Router ID..."
+            value={routerIdSearch}
+            onChange={e => onRouterIdSearch(e.target.value)}
+            className="w-full bg-brand-bg border border-brand-border rounded-xl pl-9 pr-9 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-accent/50 transition-all"
+          />
+          {routerIdSearch && (
+            <button
+              onClick={() => onRouterIdSearch("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-brand-muted hover:text-brand-text transition-colors"
+            >
+              <X size={12} />
+            </button>
+          )}
+        </div>
 
           <div className="relative">
             <button

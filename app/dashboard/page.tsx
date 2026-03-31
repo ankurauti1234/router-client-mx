@@ -27,7 +27,7 @@ interface PaginatedResponse {
 }
 
 const PAGE_SIZE = 10;
-const API_BASE  = "https://api-router-dev.indirex.io/api/router-events/router-events";
+const API_BASE  = "http://localhost:4000/api/router-events/router-events";
 
 export default function DashboardPage() {
   const { autoRefresh, refreshTrigger, setTitle, setSubtitle } = useDashboard();
@@ -45,6 +45,9 @@ export default function DashboardPage() {
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [endDate, setEndDate]     = useState<Date | null>(null);
 
+  const [routerIdInput, setRouterIdInput] = useState("");      // raw input
+  const [routerIdSearch, setRouterIdSearch] = useState("");
+
   useEffect(() => {
     setTitle("Network Activity");
     setSubtitle("Real-time monitoring of connected devices and traffic.");
@@ -60,19 +63,18 @@ export default function DashboardPage() {
       const url = new URL(API_BASE);
       url.searchParams.set("page", String(page));
       url.searchParams.set("limit", String(PAGE_SIZE));
-      if (startDate) url.searchParams.set("startDate", startOfDay(startDate).toISOString());
-      if (endDate)   url.searchParams.set("endDate",   endOfDay(endDate).toISOString());
+      if (startDate)      url.searchParams.set("startDate", startOfDay(startDate).toISOString());
+      if (endDate)        url.searchParams.set("endDate",   endOfDay(endDate).toISOString());
+      if (routerIdSearch) url.searchParams.set("routerId",  routerIdSearch);  // ← new
   
       const response = await fetch(url.toString());
       if (!response.ok) throw new Error(`Failed: ${response.status}`);
   
       const result: PaginatedResponse = await response.json();
-  
       setData(result.data);
       setTotalPages(result.totalPages);
       setTotalRecords(result.total);
   
-      // Only update currentPage if backend returns a different valid page (rare case)
       if (result.page && result.page !== page && result.page <= result.totalPages) {
         setCurrentPage(result.page);
       }
@@ -81,13 +83,21 @@ export default function DashboardPage() {
     } finally {
       if (showSpinner) setLoading(false);
     }
-  }, [startDate, endDate]);
+  }, [startDate, endDate, routerIdSearch]);  // ← add routerIdSearch
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setRouterIdSearch(routerIdInput);
+      setCurrentPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [routerIdInput]);
 
   // Page change, date filter change, or manual refresh → show spinner
   useEffect(() => {
     fetchData(currentPage, true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, startDate, endDate, refreshTrigger]);
+  }, [currentPage, startDate, endDate, routerIdSearch, refreshTrigger]);
 
   // Auto-refresh → silent background update, no spinner, no blur
   useEffect(() => {
@@ -105,6 +115,13 @@ export default function DashboardPage() {
     setEndDate(end);
     setCurrentPage(1);
   };
+
+  const handleRouterIdSearch = (value: string) => setRouterIdInput(value);
+
+  // const handleRouterIdSearch = (value: string) => {
+  //   setRouterIdSearch(value);
+  //   setCurrentPage(1);
+  // };
 
   // ─── Stats ────────────────────────────────────────────────────────────────
   const stats = useMemo(() => ({
@@ -210,6 +227,8 @@ export default function DashboardPage() {
         totalRecords={totalRecords}
         pageSize={PAGE_SIZE}
         onPageChange={setCurrentPage}
+        routerIdSearch={routerIdSearch}          // ← new
+        onRouterIdSearch={handleRouterIdSearch}  // ← new
       />
     </div>
   );
