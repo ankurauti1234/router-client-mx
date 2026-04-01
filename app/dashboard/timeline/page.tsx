@@ -304,7 +304,7 @@ export default function TimelinePage() {
   const [selectedHHID, setSelectedHHID] = useState<string>('all');
   const [selectedPlatform, setSelectedPlatform] = useState<string>('all');
   const [minDuration, setMinDuration] = useState<number>(0);
-  const [timeRange, setTimeRange] = useState<'1h' | '6h' | '24h' | 'all' | 'custom'>('custom');
+  const [timeRange, setTimeRange] = useState<'1h' | '6h' | '24h' | '48h' | 'custom'>('24h');
   const [startDate, setStartDate] = useState<Date | null>(startOfDay(new Date()));
   const [endDate, setEndDate] = useState<Date | null>(endOfDay(new Date()));
 
@@ -313,88 +313,73 @@ export default function TimelinePage() {
     setSubtitle("Visualizing network activity across routers, devices, and platforms.");
   }, [setTitle, setSubtitle]);
 
+  const PRESET_HOURS: Record<string, number> = {
+    '1h': 1, '6h': 6, '24h': 24, '48h': 48,
+  };
+  
+  // Change the state type too
+  
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await fetch("https://api-router-dev.indirex.io/api/router-events/router-events");
-      if (!response.ok) throw new Error(`Failed: ${response.status}`);
-      const fetchedData = await response.json();
-      
-      if (fetchedData && fetchedData.length > 0) {
-        setData(fetchedData);
+  
+      const url = new URL("https://api-router-dev.indirex.io/api/router-events/sessions-data");
+  
+      if (timeRange === 'custom' && startDate && endDate) {
+        url.searchParams.set("startDate", startDate.toISOString());
+        url.searchParams.set("endDate",   endDate.toISOString());
       } else {
-        throw new Error("Empty data");
+        const hours = PRESET_HOURS[timeRange] ?? 24;
+        const since = new Date(Date.now() - hours * 3600 * 1000);
+        url.searchParams.set("startDate", since.toISOString());
       }
+  
+      const res = await fetch(url.toString());
+      if (!res.ok) throw new Error(`Failed: ${res.status}`);
+      const json = await res.json();
+  
+      if (Array.isArray(json))            setData(json);
+      else if (Array.isArray(json?.data)) setData(json.data);
+      else                                setData([]);
+  
     } catch (err: any) {
-      console.warn("API fetch failed or empty, using dummy data");
-      const dummy: any[] = [];
-      const now = Math.floor(Date.now() / 1000);
-      const platforms = ['Windows', 'Android', 'iOS', 'macOS', 'Linux'];
-      const categories = ['Streaming', 'Social', 'Gaming', 'Productivity', 'Other'];
-      const routers = ['Router-A1', 'Router-B2', 'Router-C3'];
-      const hostnames = ['Laptop-Work', 'iPhone-14', 'Pixel-8', 'Desktop-PC', 'Smart-TV', 'Tablet'];
-      
-      for (let i = 0; i < 300; i++) {
-        const start = now - Math.floor(Math.random() * (86400 * 7));
-        const duration = Math.floor(Math.random() * 7200) + 300;
-        const platform = platforms[Math.floor(Math.random() * platforms.length)];
-        const category = categories[Math.floor(Math.random() * categories.length)];
-        const router = routers[Math.floor(Math.random() * routers.length)];
-        const hostname = hostnames[Math.floor(Math.random() * hostnames.length)];
-        
-        dummy.push({
-          router_id: router,
-          hhid: `HH-${Math.floor(Math.random() * 1000).toString().padStart(4, '0')}`,
-          member: `User${Math.floor(Math.random() * 50)}`,
-          device_type: Math.random() > 0.5 ? 'Mobile' : 'Desktop',
-          hostname,
-          platform,
-          category,
-          timestamp: start,
-          duration_sec: duration,
-          event: Math.random() > 0.3 ? 'connected' : 'active'
-        });
-      }
-      setData(dummy.sort((a, b) => a.timestamp - b.timestamp));
+      console.warn("Fetch failed:", err.message);
+      setData([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [timeRange, startDate, endDate]);   // ← re-fetches when range changes
+  
+  useEffect(() => {
+    fetchData();
+  }, [fetchData, refreshTrigger]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData, refreshTrigger]);
 
   const allSessions = useMemo(() => {
-    let filteredData = data;
-    
-    // Normalize timestamp if needed (API might return ISO string)
-    filteredData = filteredData.map(d => ({
+    if (!Array.isArray(data) || data.length === 0) return [];
+  
+    // Normalize timestamps (ISO string → unix seconds)
+    const normalized = data.map(d => ({
       ...d,
-      timestamp: typeof d.timestamp === 'string' ? Math.floor(new Date(d.timestamp).getTime() / 1000) : d.timestamp
+      timestamp: typeof d.timestamp === 'string'
+        ? Math.floor(new Date(d.timestamp).getTime() / 1000)
+        : d.timestamp,
     }));
-
-    if (timeRange === 'custom' && startDate && endDate) {
-      const startTs = startDate.getTime() / 1000;
-      const endTs = endDate.getTime() / 1000;
-      filteredData = filteredData.filter(d => d.timestamp >= startTs && d.timestamp <= endTs);
-    } else if (timeRange !== 'all' && timeRange !== 'custom') {
-      const now = Date.now() / 1000;
-      const hours = parseInt(timeRange);
-      filteredData = filteredData.filter(d => (now - d.timestamp) <= hours * 3600);
-    }
-    
-    const sessions = groupEventsIntoSessions(filteredData, gapThreshold);
-    
+  
+    const sessions = groupEventsIntoSessions(normalized, gapThreshold);
+  
     return sessions.filter(s => {
-      const matchesHHID    = selectedHHID    === 'all' || s.hhid      === selectedHHID;
-      const matchesPlatform = selectedPlatform === 'all' || s.platform   === selectedPlatform;
-      const matchesCategory = !selectedCategory || s.category    === selectedCategory;
+      const matchesHHID     = selectedHHID     === 'all' || s.hhid     === selectedHHID;
+      const matchesPlatform = selectedPlatform === 'all' || s.platform === selectedPlatform;
+      const matchesCategory = !selectedCategory            || s.category === selectedCategory;
       const matchesDuration = s.duration >= minDuration;
-      
       return matchesHHID && matchesPlatform && matchesCategory && matchesDuration;
     });
-  }, [data, gapThreshold, timeRange, startDate, endDate, selectedHHID, selectedPlatform, selectedCategory, minDuration]);
+  }, [data, gapThreshold, selectedHHID, selectedPlatform, selectedCategory, minDuration]);
+  // ↑ No timeRange/startDate/endDate here — backend handles it
 
   const ganttTimeRange = useMemo(() => {
     if (timeRange === 'custom' && startDate && endDate) {
@@ -537,7 +522,7 @@ export default function TimelinePage() {
             <div className="flex justify-between items-center">
               <span className="text-[10px] font-bold text-brand-muted uppercase tracking-widest">Usage Distribution</span>
               <div className="flex items-center gap-2 bg-brand-bg p-1 rounded-xl border border-brand-border">
-                {(['1h', '6h', '24h', 'all'] as const).map(range => (
+                {(['1h', '6h', '24h', '48h'] as const).map(range => (
                   <button
                     key={range}
                     onClick={() => {
@@ -618,7 +603,7 @@ export default function TimelinePage() {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full xl:w-auto">
             {/* Presets */}
             <div className="flex items-center gap-1 bg-brand-bg/80 p-1.5 rounded-2xl border border-brand-border shadow-inner">
-              {(['1h', '6h', '24h', 'all'] as const).map(range => (
+              {(['1h', '6h', '24h', '48h'] as const).map(range => (
                 <button
                   key={range}
                   onClick={() => {
