@@ -284,10 +284,10 @@ export default function ReportsPage() {
           </p>
           <div className="flex flex-wrap gap-1.5">
             {[
-              "event_id","router_id","hhid","timestamp","type",
-              "hostname","platform","category","domain","ip","mac",
-              "service_category","duration_sec","member","device_type",
-              "date","time",
+               "event_id","router_id","hhid","timestamp","type","event",
+               "hostname","platform","category","domain","ip","mac",
+               "service_category","duration_sec","member","device_type",
+               "user_device_id","timestamp_converted","date","time",
             ].map((col) => (
               <span
                 key={col}
