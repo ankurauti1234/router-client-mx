@@ -13,8 +13,9 @@ import {
   Loader2,
   FileSpreadsheet,
 } from "lucide-react";
+import { BASE_URL } from "@/lib/config";
 
-const API_BASE = "https://api-router-dev.indirex.io/api/router-events";
+const API_BASE = `${BASE_URL}/api/router-events`;
 
 type DownloadStatus = "idle" | "loading" | "success" | "error";
 

@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import * as d3 from 'd3';
 import DatePicker from 'react-datepicker';
 import { startOfDay, endOfDay, format, isSameDay } from 'date-fns';
+import { BASE_URL } from '@/lib/config';
 
 // --- Reusable Gantt Chart Component (mostly unchanged) ---
 const GanttChart = ({ 
@@ -323,7 +324,7 @@ export default function TimelinePage() {
     try {
       setLoading(true);
   
-      const url = new URL("https://api-router-dev.indirex.io/api/router-events/sessions-data");
+      const url = new URL(`${BASE_URL}/api/router-events/sessions-data`);
   
       if (timeRange === 'custom' && startDate && endDate) {
         url.searchParams.set("startDate", startDate.toISOString());

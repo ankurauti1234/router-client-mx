@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
+import { BASE_URL } from "@/lib/config";
 
 export function LoginForm() {
   const router = useRouter();
@@ -26,7 +27,7 @@ export function LoginForm() {
       // Note: This API call will fail if the server is not running on port 4000.
       // For the demo, we'll simulate a successful login if the API fails.
       const res = await fetch(
-        "https://api-router-dev.indirex.io/api/auth/login",
+        `${BASE_URL}/api/auth/login`,
         {
           method: "POST",
           credentials: "include",

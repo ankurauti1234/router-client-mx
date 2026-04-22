@@ -27,6 +27,8 @@ interface RouterStatus {
   status:     "Alive" | "Idle";
 }
 
+import { BASE_URL } from '@/lib/config';
+
 // Available routers (you can fetch this dynamically later if needed)
 const AVAILABLE_ROUTERS = ['RM0001', 'RM0002', 'RM0003', 'RM0004', 'RM0005', 'RM0010'];
 
@@ -52,7 +54,7 @@ export default function RouterStatusPage() {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch("https://api-router-dev.indirex.io/api/router-events/status");
+      const res = await fetch(`${BASE_URL}/api/router-events/status`);
       if (!res.ok) throw new Error(`Failed: ${res.status}`);
       const json: RouterStatus[] = await res.json();
       setStatuses(json);

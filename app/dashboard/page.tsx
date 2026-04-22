@@ -18,6 +18,7 @@ import { useDashboard } from '@/components/DashboardProvider';
 import { MiddlewareState, DetectOverflowOptions, Derivable, Platform, MiddlewareData, MiddlewareReturn } from '@floating-ui/core';
 import { Elements } from '@floating-ui/dom';
 import { SideObject, Placement, Strategy, ElementRects } from '@floating-ui/utils';
+import { BASE_URL } from '@/lib/config';
 
 interface PaginatedResponse {
   data: RowData[];
@@ -27,7 +28,7 @@ interface PaginatedResponse {
 }
 
 const PAGE_SIZE = 10;
-const API_BASE  = "https://api-router-dev.indirex.io/api/router-events/router-events";
+const API_BASE  = `${BASE_URL}/api/router-events/router-events`;
 
 export default function DashboardPage() {
   const { autoRefresh, refreshTrigger, setTitle, setSubtitle } = useDashboard();
@@ -67,9 +68,22 @@ export default function DashboardPage() {
       if (endDate)        url.searchParams.set("endDate",   endOfDay(endDate).toISOString());
       if (routerIdSearch) url.searchParams.set("routerId",  routerIdSearch);  // ← new
   
-      const response = await fetch(url.toString());
-      if (!response.ok) throw new Error(`Failed: ${response.status}`);
-  
+      const response = await fetch(url.toString(), {
+        credentials: 'include',
+      });
+      if (response.status === 401) {
+        console.warn("Session expired. Redirecting to login...");
+        
+        // optional: call logout API
+        // await fetch("/api/logout", { method: "POST", credentials: "include" });
+      
+        window.location.href = "/login";
+        return;
+      }
+      
+      if (!response.ok) {
+        throw new Error(`Failed: ${response.status}`);
+      }
       const result: PaginatedResponse = await response.json();
       setData(result.data);
       setTotalPages(result.totalPages);
