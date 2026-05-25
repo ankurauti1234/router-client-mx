@@ -31,7 +31,7 @@ export const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
   const [user, setUser] = useState<{ name: string; email: string } | null>(null);
 
   useEffect(() => {
-    fetch("https://api-router-dev.indirex.io//api/auth/me", {
+    fetch("https://api-router-dev.indirex.io/api/auth/me", {
       credentials: "include",
     })
       .then((r) => (r.ok ? r.json() : null))
