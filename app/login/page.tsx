@@ -4,6 +4,8 @@ import { Activity, ArrowLeft } from "lucide-react";
 import { LoginForm } from "@/components/login-form";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { Suspense } from "react";   // ← add this import
+
 
 export default function LoginPage() {
   return (
@@ -28,7 +30,9 @@ export default function LoginPage() {
             transition={{ duration: 0.8, ease: "easeOut" }}
             className="w-full max-w-sm"
           >
-            <LoginForm />
+           <Suspense fallback={<div className="text-brand-muted text-sm">Loading...</div>}>
+              <LoginForm />
+            </Suspense>
           </motion.div>
         </div>
 

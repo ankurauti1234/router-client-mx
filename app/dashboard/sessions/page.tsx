@@ -12,7 +12,7 @@ import DatePicker from 'react-datepicker';
 import "react-datepicker/dist/react-datepicker.css";
 import { startOfDay, endOfDay, format } from 'date-fns';
 
-const API_BASE = "https://api-router-dev.indirex.io/api/router-events/sessions-data";
+const API_BASE = "http://localhost:4000/api/router-events/sessions-data";
 
 export default function SessionsPage() {
   const { setTitle, setSubtitle, refreshTrigger } = useDashboard();

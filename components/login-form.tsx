@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
@@ -13,6 +13,8 @@ import { motion } from "framer-motion";
 
 export function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -26,7 +28,7 @@ export function LoginForm() {
       // Note: This API call will fail if the server is not running on port 4000.
       // For the demo, we'll simulate a successful login if the API fails.
       const res = await fetch(
-        "https://api-router-dev.indirex.io/api/auth/login",
+        "http://localhost:4000/api/auth/login",
         {
           method: "POST",
           credentials: "include",
@@ -55,10 +57,7 @@ export function LoginForm() {
         duration: 3000,
       });
 
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
-
-      router.push("/dashboard");
+      router.push(callbackUrl);
       router.refresh();
     } catch (err: any) {
       // Fallback for demo purposes if the local server isn't running
@@ -166,4 +165,3 @@ export function LoginForm() {
     </form>
   );
 }
-

@@ -27,7 +27,7 @@ interface PaginatedResponse {
 }
 
 const PAGE_SIZE = 10;
-const API_BASE  = "https://api-router-dev.indirex.io/api/router-events/router-events";
+const API_BASE  = "http://localhost:4000/api/router-events/router-events";
 
 export default function DashboardPage() {
   const { autoRefresh, refreshTrigger, setTitle, setSubtitle } = useDashboard();
@@ -59,19 +59,21 @@ export default function DashboardPage() {
   const fetchData = useCallback(async (page: number, showSpinner: boolean) => {
     try {
       if (showSpinner) setLoading(true);
+      // ↑ No change here — spinner still shows, but we NO LONGER clear data
+      //   before the fetch completes, so old rows stay visible underneath
   
       const url = new URL(API_BASE);
       url.searchParams.set("page", String(page));
       url.searchParams.set("limit", String(PAGE_SIZE));
       if (startDate)      url.searchParams.set("startDate", startOfDay(startDate).toISOString());
       if (endDate)        url.searchParams.set("endDate",   endOfDay(endDate).toISOString());
-      if (routerIdSearch) url.searchParams.set("routerId",  routerIdSearch);  // ← new
+      if (routerIdSearch) url.searchParams.set("routerId",  routerIdSearch);
   
       const response = await fetch(url.toString());
       if (!response.ok) throw new Error(`Failed: ${response.status}`);
   
       const result: PaginatedResponse = await response.json();
-      setData(result.data);
+      setData(result.data);           // ← data only swaps AFTER fetch completes
       setTotalPages(result.totalPages);
       setTotalRecords(result.total);
   
@@ -83,7 +85,7 @@ export default function DashboardPage() {
     } finally {
       if (showSpinner) setLoading(false);
     }
-  }, [startDate, endDate, routerIdSearch]);  // ← add routerIdSearch
+  }, [startDate, endDate, routerIdSearch]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -169,9 +171,9 @@ export default function DashboardPage() {
     <div className="space-y-8">
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <StatCard title="Total Event Logs"   value={stats.totalEvents.toLocaleString()} icon={ListChecks} trend={`+${stats.totalEvents.toLocaleString()}`} />
-        <StatCard title="Unique Source IPs"  value={stats.uniqueIPs.toString()}         icon={Globe} />
-        <StatCard title="Detected Platforms" value={stats.uniquePlatforms.toString()}   icon={Layers} />
+        <StatCard title="Total Event Logs"   value={stats.totalEvents.toLocaleString()} icon={ListChecks} trend={`+${stats.totalEvents.toLocaleString()}`} loading={loading} />
+        <StatCard title="Unique Source IPs"  value={stats.uniqueIPs.toString()}         icon={Globe}      loading={loading} />
+        <StatCard title="Detected Platforms" value={stats.uniquePlatforms.toString()}   icon={Layers}     loading={loading} />
       </div>
 
       {/* Filters & Actions */}
