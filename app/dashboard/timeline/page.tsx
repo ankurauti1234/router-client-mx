@@ -323,7 +323,7 @@ export default function TimelinePage() {
     try {
       setLoading(true);
   
-      const url = new URL("http://localhost:4000/api/router-events/sessions-data");
+      const url = new URL("https://api-router-dev.indirex.io/api/router-events/sessions-data");
   
       if (timeRange === 'custom' && startDate && endDate) {
         url.searchParams.set("startDate", startDate.toISOString());

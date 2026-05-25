@@ -28,7 +28,7 @@ export function LoginForm() {
       // Note: This API call will fail if the server is not running on port 4000.
       // For the demo, we'll simulate a successful login if the API fails.
       const res = await fetch(
-        "http://localhost:4000/api/auth/login",
+        "https://api-router-dev.indirex.io/api/auth/login",
         {
           method: "POST",
           credentials: "include",

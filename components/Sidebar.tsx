@@ -31,7 +31,7 @@ export const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
   const [user, setUser] = useState<{ name: string; email: string } | null>(null);
 
   useEffect(() => {
-    fetch("http://localhost:4000/api/auth/me", {
+    fetch("https://api-router-dev.indirex.io//api/auth/me", {
       credentials: "include",
     })
       .then((r) => (r.ok ? r.json() : null))
@@ -42,7 +42,7 @@ export const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
-      await fetch("http://localhost:4000/api/auth/logout", {
+      await fetch("https://api-router-dev.indirex.io/api/auth/logout", {
         method: "POST",
         credentials: "include",
       });

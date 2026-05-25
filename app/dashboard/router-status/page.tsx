@@ -52,7 +52,7 @@ export default function RouterStatusPage() {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch("http://localhost:4000/api/router-events/status");
+      const res = await fetch("https://api-router-dev.indirex.io/api/router-events/status");
       if (!res.ok) throw new Error(`Failed: ${res.status}`);
       const json: RouterStatus[] = await res.json();
       setStatuses(json);
