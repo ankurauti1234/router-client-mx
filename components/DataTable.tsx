@@ -38,6 +38,39 @@ export type RowData = {
   device_type:  string | null;
 };
 
+interface PlatformMediaInfo {
+  title?: string;
+  channel?: string;
+  platform?: string;
+  current_state?: string;
+  original_title?: string;
+  service_category?: string;
+}
+
+function parsePlatform(platformStr: string | null): { 
+  displayPlatform: string; 
+  mediaInfo: PlatformMediaInfo | null; 
+} {
+  if (!platformStr) {
+    return { displayPlatform: "—", mediaInfo: null };
+  }
+  
+  const trimmed = platformStr.trim();
+  if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+    try {
+      const parsed = JSON.parse(trimmed) as PlatformMediaInfo;
+      return {
+        displayPlatform: parsed.channel || parsed.platform || "—",
+        mediaInfo: parsed,
+      };
+    } catch (e) {
+      // Fallback below
+    }
+  }
+  
+  return { displayPlatform: platformStr, mediaInfo: null };
+}
+
 const columns: ColumnDef<RowData>[] = [
   {
     id: "srNo",
@@ -124,12 +157,57 @@ const columns: ColumnDef<RowData>[] = [
   {
     id: "platform",
     header: "Platform",
-    accessorKey: "platform",
+    accessorFn: (row) => parsePlatform(row.platform).displayPlatform,
     cell: ({ getValue }) => (
       <span className="px-2 py-0.5 rounded-full bg-brand-accent/10 text-brand-accent text-[10px] font-bold uppercase tracking-wider">
         {(getValue() as string) ?? "—"}
       </span>
     ),
+  },
+  {
+    id: "title",
+    header: "Title",
+    accessorFn: (row) => parsePlatform(row.platform).mediaInfo?.title ?? "—",
+    cell: ({ getValue }) => {
+      const val = getValue() as string;
+      return val !== "—" ? (
+        <span className="font-medium text-brand-text max-w-[180px] truncate block" title={val}>
+          {val}
+        </span>
+      ) : (
+        <span className="text-brand-muted">—</span>
+      );
+    },
+  },
+  {
+    id: "mediaState",
+    header: "Media State",
+    accessorFn: (row) => parsePlatform(row.platform).mediaInfo?.current_state ?? "—",
+    cell: ({ getValue }) => {
+      const val = getValue() as string;
+      return val !== "—" ? (
+        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-xs font-semibold capitalize">
+          {val.toLowerCase()}
+        </span>
+      ) : (
+        <span className="text-brand-muted">—</span>
+      );
+    },
+  },
+  {
+    id: "serviceCategory",
+    header: "Service Cat",
+    accessorFn: (row) => parsePlatform(row.platform).mediaInfo?.service_category ?? "—",
+    cell: ({ getValue }) => {
+      const val = getValue() as string;
+      return val !== "—" ? (
+        <span className="px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 text-xs font-semibold">
+          {val}
+        </span>
+      ) : (
+        <span className="text-brand-muted">—</span>
+      );
+    },
   },
   {
     id: "category",

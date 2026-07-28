@@ -32,6 +32,17 @@ export const groupEventsIntoSessions = (
   const sessions: Session[] = [];
   let currentSession: Session | null = null;
 
+  const getPlatformName = (p: string | null) => {
+    if (!p) return null;
+    const trimmed = p.trim();
+    if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+      try {
+        return JSON.parse(trimmed).platform || null;
+      } catch (e) {}
+    }
+    return p;
+  };
+
   for (const event of sorted) {
     // Normalize timestamp to unix seconds
     const tsSeconds = typeof event.timestamp === 'string'
@@ -58,7 +69,7 @@ export const groupEventsIntoSessions = (
         hhid: event.hhid ?? null,
         member: event.member ?? null,
         device_type: event.device_type ?? null,
-        platform: event.platform ?? null,
+        platform: getPlatformName(event.platform),
         category: event.category ?? null,
         startTime: tsSeconds,
         endTime: tsSeconds,
@@ -98,7 +109,7 @@ export const groupEventsIntoSessions = (
         hhid: event.hhid ?? null,
         member: event.member ?? null,
         device_type: event.device_type ?? null,
-        platform: event.platform ?? null,
+        platform: getPlatformName(event.platform),
         category: event.category ?? null,
         startTime: tsSeconds,
         endTime: tsSeconds,

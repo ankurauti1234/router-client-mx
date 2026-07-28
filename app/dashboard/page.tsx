@@ -124,21 +124,65 @@ export default function DashboardPage() {
   // };
 
   // ─── Stats ────────────────────────────────────────────────────────────────
-  const stats = useMemo(() => ({
-    totalEvents:     totalRecords,
-    uniqueIPs:       new Set(data.map(i => i.router_id)).size,
-    uniquePlatforms: new Set(data.map(i => i.platform).filter(Boolean)).size,
-  }), [data, totalRecords]);
+  const stats = useMemo(() => {
+    const parsePlatformName = (p: string | null) => {
+      if (!p) return null;
+      const trimmed = p.trim();
+      if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+        try {
+          return JSON.parse(trimmed).platform || null;
+        } catch (e) {}
+      }
+      return p;
+    };
+
+    return {
+      totalEvents:     totalRecords,
+      uniqueIPs:       new Set(data.map(i => i.router_id)).size,
+      uniquePlatforms: new Set(data.map(i => parsePlatformName(i.platform)).filter(Boolean)).size,
+    };
+  }, [data, totalRecords]);
 
   // ─── CSV export (current page only) ───────────────────────────────────────
   const exportToCSV = () => {
     if (data.length === 0) return;
-    const headers = ["Sr No","Status","Router ID","HHID","Timestamp","Member","Platform","Category","Device Type","Hostname","Duration (s)"];
+    const headers = [
+      "Sr No",
+      "Status",
+      "Router ID",
+      "HHID",
+      "Timestamp",
+      "Member",
+      "Platform",
+      "Title",
+      "Media State",
+      "Service Cat",
+      "Category",
+      "Device Type",
+      "Hostname",
+      "Duration (s)"
+    ];
     const rows = data.map((row, i) => {
       const ts = row.timestamp;
       const dateStr = typeof ts === "number"
         ? new Date(ts < 1e12 ? ts * 1000 : ts).toLocaleString()
         : new Date(ts).toLocaleString();
+      
+      let platform = row.platform || "—";
+      let title = "—";
+      let mediaState = "—";
+      let serviceCategory = "—";
+
+      if (platform.trim().startsWith("{")) {
+        try {
+          const parsed = JSON.parse(platform);
+          platform = parsed.channel || parsed.platform || "—";
+          title = parsed.title || "—";
+          mediaState = parsed.current_state || "—";
+          serviceCategory = parsed.service_category || "—";
+        } catch (e) {}
+      }
+
       return [
         (currentPage - 1) * PAGE_SIZE + i + 1,
         row.event       || "—",
@@ -146,7 +190,10 @@ export default function DashboardPage() {
         row.hhid        || "—",
         `"${dateStr.replace(/"/g, '""')}"`,
         row.member      || "—",
-        row.platform    || "—",
+        platform,
+        `"${title.replace(/"/g, '""')}"`,
+        mediaState,
+        serviceCategory,
         row.category    || "—",
         row.device_type || "—",
         row.hostname    || "—",
