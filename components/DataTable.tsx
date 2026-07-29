@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from "lucide-react";
 import { useTimezone } from '@/components/TimezoneProvider';
+import { resolveSeriesEpisode } from '@/lib/seriesMap';
 export type RowData = {
   router_id:    string;
   hhid:         string | null;
@@ -172,6 +173,52 @@ const columns: ColumnDef<RowData>[] = [
       const val = getValue() as string;
       return val !== "—" ? (
         <span className="font-medium text-brand-text max-w-[180px] truncate block" title={val}>
+          {val}
+        </span>
+      ) : (
+        <span className="text-brand-muted">—</span>
+      );
+    },
+  },
+  {
+    id: "seriesSeason",
+    header: "Series Season",
+    accessorFn: (row) => {
+      const title = parsePlatform(row.platform).mediaInfo?.title;
+      const resolved = resolveSeriesEpisode(title);
+      if (resolved) {
+        return resolved.seriesName 
+          ? `${resolved.seriesName} S${resolved.seasonNum}` 
+          : `S${resolved.seasonNum}`;
+      }
+      return "—";
+    },
+    cell: ({ getValue }) => {
+      const val = getValue() as string;
+      return val !== "—" ? (
+        <span className="font-semibold text-indigo-400 capitalize whitespace-nowrap">
+          {val}
+        </span>
+      ) : (
+        <span className="text-brand-muted">—</span>
+      );
+    },
+  },
+  {
+    id: "episodeAndTitle",
+    header: "Episode & Title",
+    accessorFn: (row) => {
+      const title = parsePlatform(row.platform).mediaInfo?.title;
+      const resolved = resolveSeriesEpisode(title);
+      if (resolved) {
+        return `E${resolved.episodeNum} ${resolved.episodeTitle}`;
+      }
+      return "—";
+    },
+    cell: ({ getValue }) => {
+      const val = getValue() as string;
+      return val !== "—" ? (
+        <span className="font-medium text-brand-text max-w-[200px] truncate block" title={val}>
           {val}
         </span>
       ) : (

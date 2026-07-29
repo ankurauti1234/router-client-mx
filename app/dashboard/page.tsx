@@ -15,6 +15,7 @@ import { startOfDay, endOfDay } from 'date-fns';
 import { StatCard } from '@/components/StatCard';
 import { DataTable, type RowData } from '@/components/DataTable';
 import { useDashboard } from '@/components/DashboardProvider';
+import { resolveSeriesEpisode } from '@/lib/seriesMap';
 import { MiddlewareState, DetectOverflowOptions, Derivable, Platform, MiddlewareData, MiddlewareReturn } from '@floating-ui/core';
 import { Elements } from '@floating-ui/dom';
 import { SideObject, Placement, Strategy, ElementRects } from '@floating-ui/utils';
@@ -155,6 +156,8 @@ export default function DashboardPage() {
       "Member",
       "Platform",
       "Title",
+      "Series Season",
+      "Episode & Title",
       "Media State",
       "Service Cat",
       "Category",
@@ -183,6 +186,18 @@ export default function DashboardPage() {
         } catch (e) {}
       }
 
+      let seriesSeason = "—";
+      let episodeAndTitle = "—";
+      if (title !== "—") {
+        const resolved = resolveSeriesEpisode(title);
+        if (resolved) {
+          seriesSeason = resolved.seriesName 
+            ? `${resolved.seriesName} S${resolved.seasonNum}` 
+            : `S${resolved.seasonNum}`;
+          episodeAndTitle = `E${resolved.episodeNum} ${resolved.episodeTitle}`;
+        }
+      }
+
       return [
         (currentPage - 1) * PAGE_SIZE + i + 1,
         row.event       || "—",
@@ -192,6 +207,8 @@ export default function DashboardPage() {
         row.member      || "—",
         platform,
         `"${title.replace(/"/g, '""')}"`,
+        `"${seriesSeason.replace(/"/g, '""')}"`,
+        `"${episodeAndTitle.replace(/"/g, '""')}"`,
         mediaState,
         serviceCategory,
         row.category    || "—",
