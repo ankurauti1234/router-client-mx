@@ -252,7 +252,227 @@ export const EPISODES: SeriesEpisodeInfo[] = [
 
   // Daredevil
   { series: "Daredevil", season: "Season 1", episode: 4, title: "In the Blood" },
-  { series: "Daredevil", season: "Season 3", episode: 1, title: "Resurrection" }
+  { series: "Daredevil", season: "Season 3", episode: 1, title: "Resurrection" },
+
+  // Star Wars: The Bad Batch
+  { series: "Star Wars: The Bad Batch", season: "Season 1", episode: 1, title: "Aftermath" },
+  { series: "Star Wars: The Bad Batch", season: "Season 1", episode: 2, title: "Cut and Run" },
+  { series: "Star Wars: The Bad Batch", season: "Season 1", episode: 3, title: "Replacements" },
+  { series: "Star Wars: The Bad Batch", season: "Season 1", episode: 4, title: "Cornered" },
+  { series: "Star Wars: The Bad Batch", season: "Season 1", episode: 5, title: "Rampage" },
+
+  // Star Wars: Visions
+  { series: "Star Wars: Visions", season: "Season 1", episode: 1, title: "The Duel" },
+  { series: "Star Wars: Visions", season: "Season 1", episode: 2, title: "Tatooine Rhapsody" },
+  { series: "Star Wars: Visions", season: "Season 1", episode: 3, title: "The Twins" },
+  { series: "Star Wars: Visions", season: "Season 1", episode: 4, title: "The Village Bride" },
+  { series: "Star Wars: Visions", season: "Season 1", episode: 5, title: "The Ninth Jedi" },
+
+  // Star vs. the Forces of Evil
+  { series: "Star vs. the Forces of Evil", season: "Season 1", episode: 1, title: "Star Comes to Earth" },
+  { series: "Star vs. the Forces of Evil", season: "Season 1", episode: 2, title: "Party With a Pony" },
+  { series: "Star vs. the Forces of Evil", season: "Season 1", episode: 3, title: "Match Maker" },
+  { series: "Star vs. the Forces of Evil", season: "Season 1", episode: 4, title: "School Spirit" },
+  { series: "Star vs. the Forces of Evil", season: "Season 1", episode: 5, title: "Monster Arm" },
+
+  // Big City Greens
+  { series: "Big City Greens", season: "Season 1", episode: 1, title: "Space Chicken" },
+  { series: "Big City Greens", season: "Season 1", episode: 2, title: "Steak Night" },
+  { series: "Big City Greens", season: "Season 1", episode: 3, title: "Cricket Versus" },
+  { series: "Big City Greens", season: "Season 1", episode: 4, title: "Blue Tater" },
+  { series: "Big City Greens", season: "Season 1", episode: 5, title: "Swimming Fool" },
+
+  // Tangled: The Series
+  { series: "Tangled: The Series", season: "Season 1", episode: 1, title: "What the Hair!?" },
+  { series: "Tangled: The Series", season: "Season 1", episode: 2, title: "Rapunzel's Enemy" },
+  { series: "Tangled: The Series", season: "Season 1", episode: 3, title: "Fitzherbert P.I." },
+  { series: "Tangled: The Series", season: "Season 1", episode: 4, title: "Challenge of the Brave" },
+  { series: "Tangled: The Series", season: "Season 1", episode: 5, title: "Cassandra v. Eugene" },
+
+  // The Ghost and Molly McGee
+  { series: "The Ghost and Molly McGee", season: "Season 1", episode: 1, title: "The Curse" },
+  { series: "The Ghost and Molly McGee", season: "Season 1", episode: 2, title: "First Day Frights" },
+  { series: "The Ghost and Molly McGee", season: "Season 1", episode: 3, title: "Howlin' Harriet" },
+  { series: "The Ghost and Molly McGee", season: "Season 1", episode: 4, title: "The (Un)natural" },
+  { series: "The Ghost and Molly McGee", season: "Season 1", episode: 5, title: "Getting the Band(shell) Back Together" },
+
+  // Milo Murphy's Law
+  { series: "Milo Murphy's Law", season: "Season 1", episode: 1, title: "Going the Extra Milo" },
+  { series: "Milo Murphy's Law", season: "Season 1", episode: 2, title: "The Undergrounders" },
+  { series: "Milo Murphy's Law", season: "Season 1", episode: 3, title: "Rooting for the Enemy" },
+  { series: "Milo Murphy's Law", season: "Season 1", episode: 4, title: "Sunny Side Up" },
+  { series: "Milo Murphy's Law", season: "Season 1", episode: 5, title: "The Doctor Zone Files" },
+
+  // Wander Over Yonder
+  { series: "Wander Over Yonder", season: "Season 1", episode: 1, title: "The Greatest" },
+  { series: "Wander Over Yonder", season: "Season 1", episode: 2, title: "The Egg" },
+  { series: "Wander Over Yonder", season: "Season 1", episode: 3, title: "The Picnic" },
+  { series: "Wander Over Yonder", season: "Season 1", episode: 4, title: "The Fugitives" },
+  { series: "Wander Over Yonder", season: "Season 1", episode: 5, title: "The Good Deed" },
+
+  // Big Hero 6: The Series
+  { series: "Big Hero 6: The Series", season: "Season 1", episode: 1, title: "Baymax Returns" },
+  { series: "Big Hero 6: The Series", season: "Season 1", episode: 2, title: "Issue 188" },
+  { series: "Big Hero 6: The Series", season: "Season 1", episode: 3, title: "Big Roommates" },
+  { series: "Big Hero 6: The Series", season: "Season 1", episode: 4, title: "Fred's Bro-Tillion" },
+  { series: "Big Hero 6: The Series", season: "Season 1", episode: 5, title: "Food Fight" },
+
+  // Elena of Avalor
+  { series: "Elena of Avalor", season: "Season 1", episode: 1, title: "First Day of Rule" },
+  { series: "Elena of Avalor", season: "Season 1", episode: 2, title: "Model Sister" },
+  { series: "Elena of Avalor", season: "Season 1", episode: 3, title: "All Heated Up" },
+  { series: "Elena of Avalor", season: "Season 1", episode: 4, title: "Island of Youth" },
+  { series: "Elena of Avalor", season: "Season 1", episode: 5, title: "Spellbound" },
+
+  // Lilo & Stitch: The Series
+  { series: "Lilo & Stitch: The Series", season: "Season 1", episode: 1, title: "Poxy: Experiment 222" },
+  { series: "Lilo & Stitch: The Series", season: "Season 1", episode: 2, title: "Spooky: Experiment 300" },
+  { series: "Lilo & Stitch: The Series", season: "Season 1", episode: 3, title: "Kixx: Experiment 601" },
+  { series: "Lilo & Stitch: The Series", season: "Season 1", episode: 4, title: "Cannonball: Experiment 520" },
+  { series: "Lilo & Stitch: The Series", season: "Season 1", episode: 5, title: "Yin-Yang: Experiments 501 & 502" },
+
+  // American Dragon: Jake Long
+  { series: "American Dragon: Jake Long", season: "Season 1", episode: 1, title: "Old School Training" },
+  { series: "American Dragon: Jake Long", season: "Season 1", episode: 2, title: "Dragon Breath" },
+  { series: "American Dragon: Jake Long", season: "Season 1", episode: 3, title: "The Talented Mr. Long" },
+  { series: "American Dragon: Jake Long", season: "Season 1", episode: 4, title: "The Legend of the Dragon Tooth" },
+  { series: "American Dragon: Jake Long", season: "Season 1", episode: 5, title: "Act 4, Scene 15" },
+
+  // Dave the Barbarian
+  { series: "Dave the Barbarian", season: "Season 1", episode: 1, title: "The Way of the Weasels" },
+  { series: "Dave the Barbarian", season: "Season 1", episode: 2, title: "Lumber Jacked" },
+  { series: "Dave the Barbarian", season: "Season 1", episode: 3, title: "Here There Be Dragons" },
+  { series: "Dave the Barbarian", season: "Season 1", episode: 4, title: "Termites of Endearment" },
+  { series: "Dave the Barbarian", season: "Season 1", episode: 5, title: "The Maddening Sprite of the Stump" },
+
+  // The Replacements
+  { series: "The Replacements", season: "Season 1", episode: 1, title: "Todd Strikes Out" },
+  { series: "The Replacements", season: "Season 1", episode: 2, title: "The Jerky Girls" },
+  { series: "The Replacements", season: "Season 1", episode: 3, title: "Cinde-Riley" },
+  { series: "The Replacements", season: "Season 1", episode: 4, title: "Skate-Gate" },
+  { series: "The Replacements", season: "Season 1", episode: 5, title: "The Insecurity Guard" },
+
+  // The Suite Life of Zack & Cody
+  { series: "The Suite Life of Zack & Cody", season: "Season 1", episode: 1, title: "Hotel Hangout" },
+  { series: "The Suite Life of Zack & Cody", season: "Season 1", episode: 2, title: "The Fairest of Them All" },
+  { series: "The Suite Life of Zack & Cody", season: "Season 1", episode: 3, title: "Maddie Checks In" },
+  { series: "The Suite Life of Zack & Cody", season: "Season 1", episode: 4, title: "Hotel Inspector" },
+  { series: "The Suite Life of Zack & Cody", season: "Season 1", episode: 5, title: "Grounded on the 23rd Floor" },
+
+  // Good Luck Charlie
+  { series: "Good Luck Charlie", season: "Season 1", episode: 1, title: "Study Date" },
+  { series: "Good Luck Charlie", season: "Season 1", episode: 2, title: "Baby Come Back" },
+  { series: "Good Luck Charlie", season: "Season 1", episode: 3, title: "The Curious Case of Mr. Dabney" },
+  { series: "Good Luck Charlie", season: "Season 1", episode: 4, title: "Double Whammy" },
+  { series: "Good Luck Charlie", season: "Season 1", episode: 5, title: "Dance Off" },
+
+  // Lizzie McGuire
+  { series: "Lizzie McGuire", season: "Season 1", episode: 1, title: "Rumors" },
+  { series: "Lizzie McGuire", season: "Season 1", episode: 2, title: "Picture Day" },
+  { series: "Lizzie McGuire", season: "Season 1", episode: 3, title: "When Moms Attack" },
+  { series: "Lizzie McGuire", season: "Season 1", episode: 4, title: "Pool Party" },
+  { series: "Lizzie McGuire", season: "Season 1", episode: 5, title: "I've Got Rhythmic" },
+
+  // Even Stevens
+  { series: "Even Stevens", season: "Season 1", episode: 1, title: "Swap.com" },
+  { series: "Even Stevens", season: "Season 1", episode: 2, title: "Stevens Genes" },
+  { series: "Even Stevens", season: "Season 1", episode: 3, title: "Take My Sister... Please" },
+  { series: "Even Stevens", season: "Season 1", episode: 4, title: "What'll Idol Do?" },
+  { series: "Even Stevens", season: "Season 1", episode: 5, title: "All About Yvette" },
+
+  // The Suite Life on Deck
+  { series: "The Suite Life on Deck", season: "Season 1", episode: 1, title: "The Suite Life Sets Sail" },
+  { series: "The Suite Life on Deck", season: "Season 1", episode: 2, title: "Parrot Island" },
+  { series: "The Suite Life on Deck", season: "Season 1", episode: 3, title: "Broke 'N' Yo-Yo" },
+  { series: "The Suite Life on Deck", season: "Season 1", episode: 4, title: "The Kidney of the Sea" },
+  { series: "The Suite Life on Deck", season: "Season 1", episode: 5, title: "Showgirls" },
+
+  // Austin & Ally
+  { series: "Austin & Ally", season: "Season 1", episode: 1, title: "Rockers & Writers" },
+  { series: "Austin & Ally", season: "Season 1", episode: 2, title: "Kangaroos & Chaos" },
+  { series: "Austin & Ally", season: "Season 1", episode: 3, title: "Secrets & Songbooks" },
+  { series: "Austin & Ally", season: "Season 1", episode: 4, title: "Zaliens & Cloud Watchers" },
+  { series: "Austin & Ally", season: "Season 1", episode: 5, title: "Bloggers & Butterflies" },
+
+  // WandaVision
+  { series: "WandaVision", season: "Season 1", episode: 1, title: "Filmed Before a Live Studio Audience" },
+  { series: "WandaVision", season: "Season 1", episode: 2, title: "Don't Touch That Dial" },
+  { series: "WandaVision", season: "Season 1", episode: 3, title: "Now in Color" },
+  { series: "WandaVision", season: "Season 1", episode: 4, title: "We Interrupt This Program" },
+  { series: "WandaVision", season: "Season 1", episode: 5, title: "On a Very Special Episode..." },
+  { series: "WandaVision", season: "Season 1", episode: 6, title: "All-New Halloween Spooktacular!" },
+  { series: "WandaVision", season: "Season 1", episode: 7, title: "Breaking the Fourth Wall" },
+  { series: "WandaVision", season: "Season 1", episode: 8, title: "Previously On" },
+  { series: "WandaVision", season: "Season 1", episode: 9, title: "The Series Finale" },
+
+  // Hawkeye
+  { series: "Hawkeye", season: "Season 1", episode: 1, title: "Never Meet Your Heroes" },
+  { series: "Hawkeye", season: "Season 1", episode: 2, title: "Hide and Seek" },
+  { series: "Hawkeye", season: "Season 1", episode: 3, title: "Echoes" },
+  { series: "Hawkeye", season: "Season 1", episode: 4, title: "Partners, Am I Right?" },
+  { series: "Hawkeye", season: "Season 1", episode: 5, title: "Ronin" },
+  { series: "Hawkeye", season: "Season 1", episode: 6, title: "So This Is Christmas?" },
+
+  // Moon Knight
+  { series: "Moon Knight", season: "Season 1", episode: 1, title: "The Goldfish Problem" },
+  { series: "Moon Knight", season: "Season 1", episode: 2, title: "Summon the Suit" },
+  { series: "Moon Knight", season: "Season 1", episode: 3, title: "The Friendly Type" },
+  { series: "Moon Knight", season: "Season 1", episode: 4, title: "The Tomb" },
+  { series: "Moon Knight", season: "Season 1", episode: 5, title: "Asylum" },
+  { series: "Moon Knight", season: "Season 1", episode: 6, title: "Gods and Monsters" },
+
+  // She-Hulk: Attorney at Law
+  { series: "She-Hulk: Attorney at Law", season: "Season 1", episode: 1, title: "A Normal Amount of Rage" },
+  { series: "She-Hulk: Attorney at Law", season: "Season 1", episode: 2, title: "Superhuman Law" },
+  { series: "She-Hulk: Attorney at Law", season: "Season 1", episode: 3, title: "The People vs. Emil Blonsky" },
+  { series: "She-Hulk: Attorney at Law", season: "Season 1", episode: 4, title: "Is This Not Real Magic?" },
+  { series: "She-Hulk: Attorney at Law", season: "Season 1", episode: 5, title: "Mean, Green, and Straight Poured Into These Jeans" },
+  { series: "She-Hulk: Attorney at Law", season: "Season 1", episode: 6, title: "Just Jen" },
+  { series: "She-Hulk: Attorney at Law", season: "Season 1", episode: 7, title: "The Retreat" },
+  { series: "She-Hulk: Attorney at Law", season: "Season 1", episode: 8, title: "Ribbit and Rip It" },
+  { series: "She-Hulk: Attorney at Law", season: "Season 1", episode: 9, title: "Whose Show Is This?" },
+
+  // Ms. Marvel
+  { series: "Ms. Marvel", season: "Season 1", episode: 1, title: "Generation Why" },
+  { series: "Ms. Marvel", season: "Season 1", episode: 2, title: "Crushed" },
+  { series: "Ms. Marvel", season: "Season 1", episode: 3, title: "Destined" },
+  { series: "Ms. Marvel", season: "Season 1", episode: 4, title: "Seeing Red" },
+  { series: "Ms. Marvel", season: "Season 1", episode: 5, title: "Time and Again" },
+  { series: "Ms. Marvel", season: "Season 1", episode: 6, title: "No Normal" },
+
+  // Obi-Wan Kenobi
+  { series: "Obi-Wan Kenobi", season: "Season 1", episode: 1, title: "Part I" },
+  { series: "Obi-Wan Kenobi", season: "Season 1", episode: 2, title: "Part II" },
+  { series: "Obi-Wan Kenobi", season: "Season 1", episode: 3, title: "Part III" },
+  { series: "Obi-Wan Kenobi", season: "Season 1", episode: 4, title: "Part IV" },
+  { series: "Obi-Wan Kenobi", season: "Season 1", episode: 5, title: "Part V" },
+  { series: "Obi-Wan Kenobi", season: "Season 1", episode: 6, title: "Part VI" },
+
+  // Ahsoka
+  { series: "Ahsoka", season: "Season 1", episode: 1, title: "Part One: Master and Apprentice" },
+  { series: "Ahsoka", season: "Season 1", episode: 2, title: "Part Two: Toil and Trouble" },
+  { series: "Ahsoka", season: "Season 1", episode: 3, title: "Part Three: Time to Fly" },
+  { series: "Ahsoka", season: "Season 1", episode: 4, title: "Part Four: Fallen Jedi" },
+  { series: "Ahsoka", season: "Season 1", episode: 5, title: "Part Five: Shadow Warrior" },
+  { series: "Ahsoka", season: "Season 1", episode: 6, title: "Part Six: Far, Far Away" },
+  { series: "Ahsoka", season: "Season 1", episode: 7, title: "Part Seven: Dreams and Madness" },
+  { series: "Ahsoka", season: "Season 1", episode: 8, title: "Part Eight: The Jedi, the Witch, and the Warlord" },
+
+  // The Falcon and the Winter Soldier
+  { series: "The Falcon and the Winter Soldier", season: "Season 1", episode: 1, title: "New World Order" },
+  { series: "The Falcon and the Winter Soldier", season: "Season 1", episode: 2, title: "The Star-Spangled Man" },
+  { series: "The Falcon and the Winter Soldier", season: "Season 1", episode: 3, title: "Power Broker" },
+  { series: "The Falcon and the Winter Soldier", season: "Season 1", episode: 4, title: "The Whole World Is Watching" },
+  { series: "The Falcon and the Winter Soldier", season: "Season 1", episode: 5, title: "Truth" },
+  { series: "The Falcon and the Winter Soldier", season: "Season 1", episode: 6, title: "One World, One People" },
+
+  // Secret Invasion
+  { series: "Secret Invasion", season: "Season 1", episode: 1, title: "Resurrection" },
+  { series: "Secret Invasion", season: "Season 1", episode: 2, title: "Promises" },
+  { series: "Secret Invasion", season: "Season 1", episode: 3, title: "Betrayed" },
+  { series: "Secret Invasion", season: "Season 1", episode: 4, title: "Beloved" },
+  { series: "Secret Invasion", season: "Season 1", episode: 5, title: "Harvest" },
+  { series: "Secret Invasion", season: "Season 1", episode: 6, title: "Home" }
 ];
 
 function normalizeText(text: string): string {

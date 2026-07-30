@@ -181,6 +181,28 @@ const columns: ColumnDef<RowData>[] = [
     },
   },
   {
+    id: "brand",
+    header: "Brand",
+    accessorFn: (row) => {
+      const title = parsePlatform(row.platform).mediaInfo?.title;
+      const resolved = resolveSeriesEpisode(title);
+      if (resolved && resolved.found) {
+        return "Disney";
+      }
+      return "—";
+    },
+    cell: ({ getValue }) => {
+      const val = getValue() as string;
+      return val !== "—" ? (
+        <span className="px-2 py-0.5 rounded bg-brand-accent/10 text-brand-accent text-xs font-bold uppercase tracking-wider">
+          {val}
+        </span>
+      ) : (
+        <span className="text-brand-muted">—</span>
+      );
+    },
+  },
+  {
     id: "seriesSeason",
     header: "Series Season",
     accessorFn: (row) => {

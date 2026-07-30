@@ -156,6 +156,7 @@ export default function DashboardPage() {
       "Member",
       "Platform",
       "Title",
+      "Brand",
       "Series Season",
       "Episode & Title",
       "Media State",
@@ -186,11 +187,15 @@ export default function DashboardPage() {
         } catch (e) {}
       }
 
+      let brand = "—";
       let seriesSeason = "—";
       let episodeAndTitle = "—";
       if (title !== "—") {
         const resolved = resolveSeriesEpisode(title);
         if (resolved) {
+          if (resolved.found) {
+            brand = "Disney";
+          }
           seriesSeason = resolved.seriesName 
             ? `${resolved.seriesName} S${resolved.seasonNum}` 
             : `S${resolved.seasonNum}`;
@@ -207,6 +212,7 @@ export default function DashboardPage() {
         row.member      || "—",
         platform,
         `"${title.replace(/"/g, '""')}"`,
+        `"${brand.replace(/"/g, '""')}"`,
         `"${seriesSeason.replace(/"/g, '""')}"`,
         `"${episodeAndTitle.replace(/"/g, '""')}"`,
         mediaState,
